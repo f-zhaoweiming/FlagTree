@@ -18,13 +18,13 @@ from functools import partial
 __all__ = ["compile"]
 
 
-def compile(model=None, *, fullgraph=True, dynamic=None, mode=None, options=None, disable=False):
+def compile(model=None, *, fullgraph=False, dynamic=None, mode=None, options=None, disable=False):
     """Compile an operator graph with Inductor; compilation is lazy.
 
-    The arguments have the same meaning as ``torch.compile`` except that the
-    backend is always Inductor and ``fullgraph`` defaults to True, making
-    unsupported capture explicit. Set ``fullgraph=False`` to allow native
-    graph breaks, or ``disable=True`` for an eager baseline. ``dynamic=True``
+    The arguments have the same meaning as ``torch.compile``. The backend is
+    always Inductor. Dynamo allows graph breaks by default. Set
+    ``fullgraph=True`` to require one captured graph, or ``disable=True``
+    for an eager baseline. ``dynamic=True``
     requests dynamic-shape compilation; None uses PyTorch's automatic policy.
 
     ``options`` are Inductor options, not Triton launch options. For example,

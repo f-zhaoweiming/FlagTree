@@ -1,0 +1,60 @@
+--- a/third_party/xpu/python/triton/runtime/jit.py
++++ b/third_party/xpu/python/triton/runtime/jit.py
+@@ -733,13 +733,17 @@
+             hook(*args, **kwargs)
+ 
+         kernel_cache, kernel_key_cache, target, backend, binder = self.device_caches[device]
+-        # XPU bakes the launch grid into XPUOptions during compilation. Keep
+-        # compilation metadata consistent with the grid used at launch.
+-        if backend.binary_ext == 'xpubin':
+-            kwargs['grid'] = grid
+         # specialization is list[tuple[str, Any]], where first element of tuple is
+         # the type and the second parameter is the 'specialization' value.
+         bound_args, specialization, options = binder(*args, **kwargs)
++        if backend.binary_ext == 'xpubin':
++            # Cache and launch with the resolved grid, including bound defaults.
++            if callable(grid):
++                grid = grid(bound_args)
++            if grid is not None:
++                grid = tuple(grid)
++            kwargs['grid'] = grid
++            options['grid'] = grid
+ 
+         key = compute_cache_key(kernel_key_cache, specialization, options)
+         kernel = kernel_cache.get(key, None)
+@@ -805,7 +809,7 @@
+         `debug` / `instrumentation_mode` knob change.
+         """
+         fallback = lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)  # noqa: E731
+-        if knobs.runtime.disable_launch_fast_path:
++        if knobs.runtime.disable_launch_fast_path or callable(grid):
+             return fallback
+         try:
+             launcher = self._bound_launchers.get(grid)
+--- a/third_party/xpu/python/test/unit/runtime/test_jit.py
++++ b/third_party/xpu/python/test/unit/runtime/test_jit.py
+@@ -40,3 +40,24 @@
+     out = torch.zeros_like(x)
+     with pytest.raises(Exception):
+         add_kernel[(4, )](x, y, out, 4, 4)
++
++
++def test_callable_grid_reuses_resolved_dimensions():
++    import weakref
++
++    @triton.jit
++    def kernel(out, BLOCK: tl.constexpr = 32):
++        i = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
++        tl.store(out + i, i)
++
++    out = torch.full((64,), -1, dtype=torch.int32, device="cuda")
++    static = kernel.warmup(out, grid=(2,))
++    assert tuple(static.metadata.grid) == (2,)
++    for _ in range(2):
++        grid = lambda meta: [64 // meta["BLOCK"]]
++        ref = weakref.ref(grid)
++        assert kernel[grid](out) is static
++        del grid
++        assert ref() is None
++    assert kernel.warmup(out, grid=lambda meta: (1,)) is not static
++    torch.testing.assert_close(out.cpu(), torch.arange(64, dtype=torch.int32))

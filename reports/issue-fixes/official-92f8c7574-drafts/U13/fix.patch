@@ -1,0 +1,63 @@
+--- a/third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp
++++ b/third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp
+@@ -4098,6 +4098,21 @@
+ /// substitute: mask 5 (LM|GM) drains GM2LM but does NOT drain GM2SM, and
+ /// mask 6 (SM|GM) needlessly drains the LM channel too.
+ static int32_t tleFenceMask(bool isSM) { return isSM ? 2 : 1; }
++
++// KL3 TLE DMA uses a GM base pointer. The descriptor extents and strides
++// are separate operands of each copy, including for in-kernel descriptors.
++struct XPUMakeTensorDescOpConversion
++    : public ConvertOpToLLVMPattern<triton::MakeTensorDescOp> {
++  using ConvertOpToLLVMPattern::ConvertOpToLLVMPattern;
++
++  LogicalResult matchAndRewrite(triton::MakeTensorDescOp op, OpAdaptor adaptor,
++                                ConversionPatternRewriter &rewriter) const override {
++    if (adaptor.getBase().getType() != getTypeConverter()->convertType(op.getType()))
++      return rewriter.notifyMatchFailure(op, "expected a global memory base");
++    rewriter.replaceOp(op, adaptor.getBase());
++    return success();
++  }
++};
+ 
+ /// Lower triton_xpu.tle_copy_g2l to GM2LM DMA instruction.
+ struct XPUTLECopyG2LOpConversion
+@@ -5631,6 +5646,7 @@
+     LLVMTypeConverter &typeConverter, const TargetInfo &targetInfo,
+     RewritePatternSet &patterns, ModuleAxisInfoAnalysis &axisInfoAnalysis,
+     PatternBenefit benefit) {
++  patterns.add<XPUMakeTensorDescOpConversion>(typeConverter, benefit);
+   patterns
+       .add<XPULoadOpConversion, XPUStoreOpConversion, XPUAllocaOpConversion,
+            XPULoadScalarIndexedOpConversion, XPUStageSMOpConversion,
+--- /dev/null
++++ b/third_party/xpu/python/test/unit/language/test_tle_in_kernel_descriptor.py
+@@ -0,0 +1,28 @@
++import pytest
++import torch
++import triton
++import triton.language as tl
++import triton.experimental.tle.language as tle
++
++
++@triton.jit
++def _copy_tile(source, destination):
++    src = tl.make_tensor_descriptor(source, shape=[16, 144], strides=[144, 1], block_shape=[1, 128])
++    dst = tl.make_tensor_descriptor(destination, shape=[16, 160], strides=[160, 1], block_shape=[1, 128])
++    row = tl.program_id(0)
++    data = tle.gpu.alloc([1, 128], dtype=tl.bfloat16, scope=tle.gpu.lmem)
++    tle.gpu.copy(src, data, [1, 128], [row + 1, 8])
++    tle.gpu.copy(data, dst, [1, 128], [row, 16])
++
++
++def test_pitched_in_kernel_descriptor():
++    if not torch.cuda.is_available() or type(triton.runtime.driver.active).__module__ != 'triton.backends.xpu.driver':
++        pytest.skip("requires XPU")
++    if triton.runtime.driver.active.get_current_target().arch != 3:
++        pytest.skip("requires P800")
++    src = torch.randn((16, 144), dtype=torch.bfloat16).cuda()
++    out = torch.full((16, 160), -17, dtype=torch.bfloat16, device="cuda")
++    expected = out.cpu()
++    expected[:15, 16:144] = src.cpu()[1:, 8:136]
++    _copy_tile[(15,)](src, out, num_warps=4, num_stages=1)
++    torch.testing.assert_close(out.cpu(), expected, rtol=0, atol=0)

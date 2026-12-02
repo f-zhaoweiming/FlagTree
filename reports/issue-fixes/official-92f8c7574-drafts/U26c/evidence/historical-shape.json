@@ -1,0 +1,36 @@
+{
+  "case": "U26c",
+  "dtype": "bfloat16",
+  "mode": 0,
+  "rows": 600,
+  "cols": 40999,
+  "pitch": 40999,
+  "runtime": {
+    "modules": {
+      "package": {
+        "path": "<run>/rt/triton/__init__.py",
+        "sha256": "96e68192cab5dd11fa30d5dc95d56c29ceecda53477fc3af8f37bee026b7a021"
+      },
+      "native": {
+        "path": "<run>/rt/triton/_C/libtriton.so",
+        "sha256": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2"
+      },
+      "compiler": {
+        "path": "<run>/rt/triton/backends/xpu/compiler.py",
+        "sha256": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09"
+      },
+      "jit": {
+        "path": "<run>/rt/triton/runtime/jit.py",
+        "sha256": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109"
+      },
+      "libdevice": {
+        "path": "<run>/rt/triton/backends/xpu/xpu3/lib/libdevice-xpu3.bc",
+        "sha256": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+      }
+    },
+    "torch": "2.9.0+cu129",
+    "physical_mask": "7"
+  },
+  "error": "CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n",
+  "trace": "Traceback (most recent call last):\n  File \"<run>/tail_trial.py\", line 50, in <module>\n    torch.cuda.synchronize()\n  File \"<env>/lib/python3.10/site-packages/torch/cuda/__init__.py\", line 1083, in synchronize\n    return torch._C._cuda_synchronize()\ntorch.AcceleratorError: CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n\n"
+}

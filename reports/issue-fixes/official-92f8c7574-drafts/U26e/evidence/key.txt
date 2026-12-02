@@ -1,0 +1,7 @@
+axis0.ttxir:44  %12 = tt.trans %9 {order = array<i32: 1, 0>} : tensor<8x128xf32, #cluster4> -> tensor<128x8xf32, #cluster5>
+axis0.ttxir:45  %13 = "triton_xpu.reduce"(%12, %c0_i32) <{axis = 1 : i32, loopNum = 1 : i32}> ({
+axis0.ll:78  %73 = fadd float %56, %58
+axis0.ll:79  %74 = fadd float %57, %59
+axis0.ll:92  store float %85, ptr addrspace(1) %36, align 4
+axis1.ll:61  %47 = alloca [16 x float], align 4
+axis1.ll:64  %48 = load <16 x float>, ptr %47, align 64

@@ -116,10 +116,9 @@ def test_fullgraph_failure_is_visible_and_does_not_run_body():
 
     compiled = fusion.compile(model)
     with pytest.raises(torch._dynamo.exc.Unsupported):
-        compiled(torch.ones(7))
+        fusion.compile(model, fullgraph=True)(torch.ones(7))
     assert calls == []
-    # Graph breaks are available only when the caller explicitly permits them.
-    actual = fusion.compile(model, fullgraph=False)(torch.ones(7))
+    actual = compiled(torch.ones(7))
     torch.testing.assert_close(actual, torch.full((7,), 2.0).sin())
     assert calls == ["executed"]
 

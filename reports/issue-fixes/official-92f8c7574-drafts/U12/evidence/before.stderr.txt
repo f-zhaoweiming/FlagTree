@@ -1,0 +1,6 @@
+XCCL <env>/lib/python3.10/site-packages/torch_xmlir/xccl//so/libbkcl.so loaded
+SYMBOL_REWRITE torch success
+<run>/rt/triton/backends/xpu/compiler.py:238: UserWarning: libdevice not found: <run>/rt/triton/backends/xpu/xpu86/lib/libdevice-xpu86.bc
+  warnings.warn(f'libdevice not found: {extern_libs["libdevice"]}', UserWarning)
+<run>/rt/triton/backends/xpu/compiler.py:247: UserWarning: libdevice not found: <run>/rt/triton/backends/xpu/xpu86/lib/libdevice-xpu86s.bc
+  warnings.warn(f'libdevice not found: {extern_libs["libdevice-sdnn"]}', UserWarning)

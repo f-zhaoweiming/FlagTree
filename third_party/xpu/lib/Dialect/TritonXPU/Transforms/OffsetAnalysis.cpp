@@ -2,6 +2,7 @@
 // TODO: Pass Description
 //===----------------------------------------------------------------------===//
 
+#include "PredicateDMALayout.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "triton/Analysis/NewAnalysis/Utility.h"
 #include "triton/Dialect/Triton/IR/Dialect.h"
@@ -1472,26 +1473,18 @@ public:
         }
       }
 
-      OpBuilder builder(gm2lmOp);
-      int32_t offsetStateInt = static_cast<int32_t>(offsetState);
-      gm2lmOp->setAttr("offsetState",
-                       builder.getSI32IntegerAttr(offsetStateInt));
-      gm2lmOp->setAttr("fixedStride",
-                       builder.getSI32IntegerAttr(opFixedStride));
-      gm2lmOp->setAttr(
-          "rowLen",
-          builder.getIntegerAttr(builder.getIntegerType(64, true), opRowLen));
-      gm2lmOp->setAttr("rowStride",
-                       builder.getIntegerAttr(builder.getIntegerType(64, true),
-                                              opRowStride));
-      gm2lmOp->setAttr("lrie", builder.getSI32IntegerAttr(opLrie));
+      gm2lmOp.setRowLen(opRowLen);
+      gm2lmOp.setRowStride(opRowStride);
+      gm2lmOp.setLrie(opLrie);
       auto loadOp = cast<triton::xpu::LoadOp>(gm2lmOp->getNextNode());
       loadOp->setOperand(0, gm2lmOp);
-      loadOp->setAttr("stride", builder.getSI32IntegerAttr(opFixedStride));
-      loadOp->setAttr(
-          "isDiscrete",
-          builder.getBoolAttr(offsetState == OffsetState::Discrete ||
-                              offsetState == OffsetState::LocallyScalar));
+      if (!applyDensePredicateLayout(gm2lmOp)) {
+        gm2lmOp.setOffsetState(static_cast<int32_t>(offsetState));
+        gm2lmOp.setFixedStride(opFixedStride);
+        loadOp.setStride(opFixedStride);
+        loadOp.setIsDiscrete(offsetState == OffsetState::Discrete ||
+                             offsetState == OffsetState::LocallyScalar);
+      }
       if (!handwritten) {
         fixedStride = INT32_MIN;
         rowLen = -1;

@@ -1,0 +1,3 @@
+tuple cache sizes     [1, 1, 1, 1]
+callable cache sizes  [2, 3, 4, 5]
+xpubin SHA-256        03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1

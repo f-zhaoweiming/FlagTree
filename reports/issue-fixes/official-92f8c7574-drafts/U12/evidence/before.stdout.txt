@@ -1,0 +1,12 @@
+[
+  {
+    "requested": "GPUTarget(backend='cuda', arch=86, warp_size=32)",
+    "resolved": "GPUTarget(backend='cuda', arch=86, warp_size=32)",
+    "error": "llc (LLVM 19) failed:\n<run>/rt/triton/backends/xpu/llvm19/bin/llc: error: unable to get target for 'xpu86-baidu-none-gnu', see --version and --triple."
+  },
+  {
+    "requested": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+    "resolved": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+    "sum": 561.0
+  }
+]

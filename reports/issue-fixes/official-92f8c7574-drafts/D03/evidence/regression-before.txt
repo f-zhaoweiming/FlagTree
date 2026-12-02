@@ -1,0 +1,47 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+________ test_fresh_callbacks_reuse_kernel_and_are_not_retained[False] _________
+D03/test_xpu_callable_grid_cache.py:61: in test_fresh_callbacks_reuse_kernel_and_are_not_retained
+    assert len(kernels(kernel)) == 1
+E   assert 5 == 1
+E    +  where 5 = len({"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'...tained.<locals>.<lambda> at 0x7ef2c9a927a0>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2ed60a7a0>, ...})
+E    +    where {"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'...tained.<locals>.<lambda> at 0x7ef2c9a927a0>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2ed60a7a0>, ...} = kernels(JITFunction(test_xpu_callable_grid_cache:copy_kernel.<locals>.kernel))
+_________ test_fresh_callbacks_reuse_kernel_and_are_not_retained[True] _________
+D03/test_xpu_callable_grid_cache.py:61: in test_fresh_callbacks_reuse_kernel_and_are_not_retained
+    assert len(kernels(kernel)) == 1
+E   assert 5 == 1
+E    +  where 5 = len({"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'...tained.<locals>.<lambda> at 0x7ef2c8bce440>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2ed6e6e90>, ...})
+E    +    where {"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'...tained.<locals>.<lambda> at 0x7ef2c8bce440>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2ed6e6e90>, ...} = kernels(JITFunction(test_xpu_callable_grid_cache:copy_kernel.<locals>.kernel))
+__________ test_changed_callable_result_invalidates_compilation_grid ___________
+D03/test_xpu_callable_grid_cache.py:77: in test_changed_callable_result_invalidates_compilation_grid
+    assert tuple(compiled.metadata.grid) == (blocks,)
+E   assert () == (4,)
+E     
+E     Right contains one more item: 4
+E     Use -v to get more diff
+____________ test_static_and_callable_grid_share_cached_compilation ____________
+D03/test_xpu_callable_grid_cache.py:87: in test_static_and_callable_grid_share_cached_compilation
+    assert len(kernels(kernel)) == 1
+E   assert 2 == 1
+E    +  where 2 = len({"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'...compilation.<locals>.<lambda> at 0x7ef2c8bcd5a0>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2c9a38160>})
+E    +    where {"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'...compilation.<locals>.<lambda> at 0x7ef2c8bcd5a0>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2c9a38160>} = kernels(JITFunction(test_xpu_callable_grid_cache:copy_kernel.<locals>.kernel))
+______________ test_warmup_binds_grid_defaults_without_launching _______________
+D03/test_xpu_callable_grid_cache.py:98: in test_warmup_binds_grid_defaults_without_launching
+    assert len(kernels(kernel)) == 1
+E   assert 2 == 1
+E    +  where 2 = len({"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'... False, 'instrumentation_mode': '', 'grid': (4,)}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2c9a971f0>})
+E    +    where {"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'debug': False, 'instrumentation_mode': '', 'grid'... False, 'instrumentation_mode': '', 'grid': (4,)}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2c9a971f0>} = kernels(JITFunction(test_xpu_callable_grid_cache:copy_kernel.<locals>.kernel))
+____________ test_autotune_grid_uses_each_config_and_reuses_winner _____________
+D03/test_xpu_callable_grid_cache.py:109: in test_autotune_grid_uses_each_config_and_reuses_winner
+    assert len(kernels(kernel)) == 2
+E   assert 4 == 2
+E    +  where 4 = len({"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_ctas': 1, 'num_stages': 2, 'd...uses_winner.<locals>.<lambda> at 0x7ef2c9a92b90>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2ed6e5960>})
+E    +    where {"[('*fp32', 'D'), ('*fp32', 'D'), ('i32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_ctas': 1, 'num_stages': 2, 'd...uses_winner.<locals>.<lambda> at 0x7ef2c9a92b90>}": <triton.compiler.compiler.CompiledKernel object at 0x7ef2ed6e5960>} = kernels(JITFunction(test_xpu_callable_grid_cache:copy_kernel.<locals>.kernel))
+=========================== short test summary info ============================
+FAILED D03/test_xpu_callable_grid_cache.py::test_fresh_callbacks_reuse_kernel_and_are_not_retained[False]
+FAILED D03/test_xpu_callable_grid_cache.py::test_fresh_callbacks_reuse_kernel_and_are_not_retained[True]
+FAILED D03/test_xpu_callable_grid_cache.py::test_changed_callable_result_invalidates_compilation_grid
+FAILED D03/test_xpu_callable_grid_cache.py::test_static_and_callable_grid_share_cached_compilation
+FAILED D03/test_xpu_callable_grid_cache.py::test_warmup_binds_grid_defaults_without_launching
+FAILED D03/test_xpu_callable_grid_cache.py::test_autotune_grid_uses_each_config_and_reuses_winner
+6 failed in 8.13s

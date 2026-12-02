@@ -1,0 +1,33 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_pitched_in_kernel_descriptor _______________________
+../../../U13/repro.py:27: in test_pitched_in_kernel_descriptor
+    _copy_tile[(15,)](src, out, num_warps=4, num_stages=1)
+../../../../rt/triton/runtime/jit.py:837: in launch
+    return fallback(*args, **kwargs)
+../../../../rt/triton/runtime/jit.py:807: in <lambda>
+    fallback = lambda *args, **kwargs: self.run(grid=grid, warmup=False, *args, **kwargs)  # noqa: E731
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:428: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:913: in <lambda>
+    stages["llir"] = lambda src, metadata: self.make_llir(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:727: in make_llir
+    pm.run(mod, 'make_llir')
+E   RuntimeError: PassManager::run failed: loc("src"("<run>/drafts/U13/repro.py":10:36)): failed to legalize operation 'tt.make_tensor_descriptor' that was explicitly marked illegal
+E   loc("<run>/drafts/U13/repro.py":9:0): Failures have been detected while processing an MLIR pass pipeline
+E     note: Pipeline failed while executing `ConvertTritonXPUToLLVM` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U13/before/pipeline.make_llir.repro.mlir`
+----------------------------- Captured stderr call -----------------------------
+<run>/drafts/U13/repro.py:10:36: error: failed to legalize operation 'tt.make_tensor_descriptor' that was explicitly marked illegal
+    src = tl.make_tensor_descriptor(source, shape=[16, 144], strides=[144, 1], block_shape=[1, 128])
+                                   ^
+<run>/drafts/U13/repro.py:9:0: error: Failures have been detected while processing an MLIR pass pipeline
+<run>/drafts/U13/repro.py:9:0: note: Pipeline failed while executing `ConvertTritonXPUToLLVM` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U13/before/pipeline.make_llir.repro.mlir`
+=========================== short test summary info ============================
+FAILED ../../../U13/repro.py::test_pitched_in_kernel_descriptor - RuntimeErro...
+1 failed in 0.70s

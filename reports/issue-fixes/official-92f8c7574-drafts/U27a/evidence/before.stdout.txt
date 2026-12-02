@@ -1,0 +1,66 @@
+[
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 8,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 1,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 8,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 2,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 8,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 3,
+    "error": "PassManager::run failed: loc(\"<run>/drafts/U27a/repro.py\":17:0): invalid element type in packLLElements. Expected '!llvm.ptr<2>' but got '!llvm.ptr'\nloc(\"<run>/drafts/U27a/repro.py\":17:0): Failures have been detected while processing an MLIR pass pipeline\n  note: Pipeline failed while executing `ConvertTritonXPUToLLVM` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U27a/before/pipeline.make_llir.repro.mlir`"
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 16,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 1,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 16,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 2,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 16,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 3,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  }
+]

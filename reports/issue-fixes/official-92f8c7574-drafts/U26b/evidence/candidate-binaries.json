@@ -1,0 +1,50 @@
+[
+  {
+    "file": "4D52RSE6NO2CQ5ZN6B27UDEWB7LYMIWC3UWFT3VRDYQYX7RRDLMA/row_sum.xpubin",
+    "sha256": "654cef7429bf29694baa56d492ecab2bf670a65f46a74baa78e50befc111613c",
+    "bytes": 2608,
+    "assembly_sha256": "b5327aa984cb96cd75ff8415e4ed4608aeb8ec36e578d71d3cbd69983d20eeca"
+  },
+  {
+    "file": "EW35RDVJBUX4ZQU7XIYZTDZITCL5QWVADVVB3OWN4OLVJGGVD5IA/row_sum.xpubin",
+    "sha256": "06978d9aeccb5a4431036d71dc1f6b19587b26c360446438aa21905d4d452ea6",
+    "bytes": 2260,
+    "assembly_sha256": "0609b8d237d2e65e4c78dff4b5815bc59d5625b569245276e8600fedbba24073"
+  },
+  {
+    "file": "HVQW5DQBIB4TDEPUHSVUGY54G66N6WS2WUQKEGADKRDSANJNP6SQ/row_sum.xpubin",
+    "sha256": "b7652172b7bb8b5a1238a8247141f2d0e3f9d438cced9214af9d4dcfe2efe850",
+    "bytes": 2060,
+    "assembly_sha256": "b273160b1f6985f1989d19a24c7e7b5cf900f9a614829be2ff56cb1c1caca007"
+  },
+  {
+    "file": "IDQPILPQNJJ2XIID6O33MJ7KYAJILHNP6RKWYLN2MBKMUW7WMHLA/row_sum.xpubin",
+    "sha256": "1e5be81052403f4c6c921739afaf6ea74d4426e329648e1ef71068d29c8f68b4",
+    "bytes": 2056,
+    "assembly_sha256": "666083d38168d8cbbf80d0e0e3365c3049961a3dac16b7a1fc01d627165c5749"
+  },
+  {
+    "file": "LMLDTSQD5KF3NQ372DQ5CUR762WL6IM7L6JVLSYJDQQUOXATFB6A/row_sum.xpubin",
+    "sha256": "654cef7429bf29694baa56d492ecab2bf670a65f46a74baa78e50befc111613c",
+    "bytes": 2608,
+    "assembly_sha256": "b5327aa984cb96cd75ff8415e4ed4608aeb8ec36e578d71d3cbd69983d20eeca"
+  },
+  {
+    "file": "NOXRNZ7LYPSAJBTRJI7WDKS43PGCM5DKDIVMQECJ7AJ6JQNSX4DA/row_sum.xpubin",
+    "sha256": "1e5be81052403f4c6c921739afaf6ea74d4426e329648e1ef71068d29c8f68b4",
+    "bytes": 2056,
+    "assembly_sha256": "666083d38168d8cbbf80d0e0e3365c3049961a3dac16b7a1fc01d627165c5749"
+  },
+  {
+    "file": "VMRDMI3PBZJJYQTKUNF7WXG6SWNXAA5XP2HNNQGWUDPFCV5BCG6A/row_sum.xpubin",
+    "sha256": "06978d9aeccb5a4431036d71dc1f6b19587b26c360446438aa21905d4d452ea6",
+    "bytes": 2260,
+    "assembly_sha256": "0609b8d237d2e65e4c78dff4b5815bc59d5625b569245276e8600fedbba24073"
+  },
+  {
+    "file": "W4GNAR4PZ46OG3PNE2GG3QAMWZC54S6MIZHXDWFEN2YSZ5CPYA5Q/row_sum.xpubin",
+    "sha256": "b7652172b7bb8b5a1238a8247141f2d0e3f9d438cced9214af9d4dcfe2efe850",
+    "bytes": 2060,
+    "assembly_sha256": "b273160b1f6985f1989d19a24c7e7b5cf900f9a614829be2ff56cb1c1caca007"
+  }
+]

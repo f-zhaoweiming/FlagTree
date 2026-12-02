@@ -1,0 +1,15 @@
+/tmp/cam-interface.f61RD7xm
+libcnnl.so
+libcnnl.so.2
+libcnnl.so.2.2.18
+libcnnl.so.2.2.18.debug
+/tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.32' not found (required by /tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so)
+/tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.34' not found (required by /tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so)
+/tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.33' not found (required by /tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so)
+/tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found (required by /tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so)
+/tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so: /lib/x86_64-linux-gnu/libstdc++.so.6: version `GLIBCXX_3.4.29' not found (required by /tmp/cam-interface.f61RD7xm/usr/local/neuware/lib64/libcnnl.so)
+	libcnrt.so => not found
+	libcndrv.so => not found
+/usr/bin/bwrap
+/usr/bin/runc
+/usr/bin/unshare

@@ -1,0 +1,90 @@
+{
+  "id": "D03",
+  "phase": "before",
+  "exit": 0,
+  "elapsed_s": 3.873,
+  "script_sha256": "6027697db69a22b75090304b9b6a6258e5dea6b0648a8fc9d75d165c086d6b36",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "physical_card": 7,
+  "probe": [
+    {
+      "grid": "tuple",
+      "cache_size": 1,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    },
+    {
+      "grid": "tuple",
+      "cache_size": 1,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    },
+    {
+      "grid": "tuple",
+      "cache_size": 1,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    },
+    {
+      "grid": "tuple",
+      "cache_size": 1,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    },
+    {
+      "grid": "callback",
+      "cache_size": 2,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a999983010>}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    },
+    {
+      "grid": "callback",
+      "cache_size": 3,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a999983010>}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a9999830a0>}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    },
+    {
+      "grid": "callback",
+      "cache_size": 4,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a999983010>}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a9999830a0>}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a999983130>}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    },
+    {
+      "grid": "callback",
+      "cache_size": 5,
+      "keys": [
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': (4,)}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a999983010>}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a9999830a0>}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a999983130>}",
+        "[('*fp32', 'D'), ('*fp32', 'D'), ('constexpr', 32)]{'num_warps': 4, 'num_stages': 1, 'debug': False, 'instrumentation_mode': '', 'grid': <function probe.<locals>.<listcomp>.<lambda> at 0x71a9999831c0>}"
+      ],
+      "binary_sha256": "03d733c40f4b47cd561683291e9227dc8737838398076f93c755879e1d99fcd1"
+    }
+  ]
+}

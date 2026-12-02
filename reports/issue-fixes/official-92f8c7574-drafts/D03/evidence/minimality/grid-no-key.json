@@ -1,0 +1,15 @@
+{
+  "id": "D03",
+  "phase": "grid-no-key",
+  "exit": 1,
+  "physical_card": 7,
+  "script_sha256": "4807983e091ed18e5c592b904becd08a4f3c0efdb0eb7cddc4df61929f972286",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "767bc86a6b66d2dbb7699dfd5c1fa82025c9f73b9c9d7a46df63efa23d50dfd3",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": null,
+  "stdout": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________________ test_callable_grid_reuses_resolved_dimensions _________________\n../../test_jit.py:62: in test_callable_grid_reuses_resolved_dimensions\n    assert kernel.warmup(out, grid=lambda meta: (1,)) is not static\nE   AssertionError: assert <triton.compiler.compiler.CompiledKernel object at 0x78bdc7ade890> is not <triton.compiler.compiler.CompiledKernel object at 0x78bdc7ade890>\nE    +  where <triton.compiler.compiler.CompiledKernel object at 0x78bdc7ade890> = warmup(tensor([ 0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 13, 14, 15, 16, 17,\\n        18, 19, 20, 21, 22, 23, 24, 25...47, 48, 49, 50, 51, 52, 53,\\n        54, 55, 56, 57, 58, 59, 60, 61, 62, 63], device='cuda:0',\\n       dtype=torch.int32), grid=<function test_callable_grid_reuses_resolved_dimensions.<locals>.<lambda> at 0x78bda3c99990>)\nE    +    where warmup = JITFunction(test_jit:test_callable_grid_reuses_resolved_dimensions.<locals>.kernel).warmup\n=========================== short test summary info ============================\nFAILED ../../test_jit.py::test_callable_grid_reuses_resolved_dimensions - Ass...\n1 failed in 2.91s\n"
+}

@@ -3,10 +3,15 @@
 This package contains the existing F06 fusion kernels, precision checks,
 resource selection and warm-call cache, plus opt-in whole-graph Inductor scheduling.
 It requires the matching P800 Torch/FlagTree/TLE environment; vendor drivers,
-LLVM binaries and the vendor SDK are not bundled.
+LLVM binaries and the vendor SDK are not bundled. The FP32 encoder path requires
+the FlagTree XPU predicate-DMA packed local-load fix for strided relative-position
+bias. The validated native library SHA-256 is
+`060ebea13d6da578657f113d817b386088cac0c13b6029895e7812bfc2718601`.
+DistilBERT and RoBERTa keep explicit FP32 attention. The RoBERTa feed-forward
+layer uses native GELU after the SDNN matrix kernel writes its biased result.
 
 ```bash
-python -m pip install --no-deps f06_p800-0.3.11+v51e.inductor12-py3-none-any.whl
+python -m pip install --no-deps f06_p800-0.3.84+v51e.inductor64.fp32accuracy2-py3-none-any.whl
 python -m f06
 ```
 
@@ -37,7 +42,9 @@ FP16/BF16 templates use the established FP32 internal arithmetic contract and
 retain the model output dtype. Timing comparisons use same-dtype native eager.
 This numerical contract must be evaluated against real model task metrics.
 
-For a whole inference model, use the whole-graph Inductor entry:
+For an inference model, pass the model to `f06.compile_model`. Dynamo captures
+across module boundaries and can resume after a graph break. Inductor selects
+a route for each captured FX graph. Set `fullgraph=True` to require one graph.
 
 ```python
 model = model.eval().requires_grad_(False)
@@ -62,6 +69,27 @@ optimized = f06.compile_pipeline(complete_tensor_model.eval(), prepare=prepare)
 with torch.no_grad():
     output = optimized(raw_inputs)
 ```
+
+The P800 benchmark normally compiles the public adapter forward with
+`fullgraph=False`. Dynamo determines graph boundaries during execution. For
+FP32 inference, each captured P800 graph uses the fusion passes, the 2048-byte
+Cluster pointwise buffer and Inductor autotuning for eligible kernels. Timing
+includes preprocessing and all graph breaks.
+
+For static, contiguous FP32 projections with a one-dimensional bias, F06
+checks the actual row count and feature dimensions on the selected P800.
+The first compilation batches unseen bias and exact GELU+bias signatures in
+an isolated worker. Each accepted xblasLt epilogue uses zero workspace, emits a
+single SDNN FC launch and matches a CPU FP32 reference within the configured
+probe tolerance (atol and rtol 0.0003). Results are cached in the compiling process.
+If probing is unavailable or rejects a shape, the original graph remains eligible.
+When only bias passes, a following GELU stays separate. The worker uses the host
+C compiler to build its launch observer. Static masked L2 normalization and
+mean-pooling kernels use 16 or 32 rows per Cluster program, respectively, with
+a 512-byte buffer limit.
+
+The benchmark checks the complete public output against the FP32 reference.
+Whole-model candidate comparison is available via the explicit benchmark option `--execution-mode whole`.
 
 The default `model_candidate_routes` search captures the supplied model with
 its original operator and tensor dtypes (`capture_source='original_dtype'`).
@@ -125,6 +153,15 @@ Final output conversions are graph nodes; P800 uses the vendor conversion
 when narrowing, so live FP32 intermediates remain available to other outputs.
 The old FP32-rooted automatic search is accessible only with
 `capture_source='legacy_fp32'`; it is not the default candidate source.
+
+The P800 FP32 automatic Inductor backend remembers each graph's validated winner
+in the `f06-routes` subdirectory of the TorchInductor cache. Keep this directory
+between processes, or set `F06_ROUTE_CACHE_DIR` to a persistent directory.
+A matching graph, input layout, device and compiler configuration reuses the
+route after a fresh FP32 output check. The graph audit reports
+`route_cache.state` as `hit`, `miss`, `reselected` or `ineligible`.
+A hit skips candidate timing. Retaining the Triton and TorchInductor caches
+also allows the winning route to reuse compiled artifacts.
 
 The P800 FP32 schedule candidate retains short last-axis softmax (2–128 values)
 and explicit noncontiguous copies as vendor graph nodes. Large pointwise work
@@ -217,6 +254,20 @@ so an exhaustive comparison remains necessary to establish fast-path coverage
 for a given workload. The `record['pruning']` audit contains regional costs,
 resource shortlists, precision recovery and calibration times.
 
+Before Inductor lowering, F06 removes unused pure expressions and merges
+repeated value-only temporaries when their storage cannot escape. The
+per-graph `graph_cleanup` record counts removed and merged nodes. During one
+candidate search, matching static graph operations, input bindings and layouts,
+packing and device schedules can share a compiled implementation. Each named
+route still goes through full public-output validation.
+
+If your `measure` callback times exactly the validation workloads, pass
+`measure_on_validation_inputs=True` to `f06.select_model_routes`. The
+selector times each proven equivalent plan once per round and records the
+representative name in `record['timing_aliases']`. A timer that uses other
+inputs retains independent measurements. The compiled-plan cache lives
+within one search.
+
 A native FP32 candidate should preserve the original FP32 model before applying
 FP16 to the comparison model. Run the original adapter entirely in FP32 and use
 `output_cast_like` at its public output boundary. Converting already rounded
@@ -285,12 +336,19 @@ Whole-model input shapes are static: Dynamo recompiles when their guards
 change. Training, autograd, arbitrary dynamic shapes, and full downstream
 task-quality evaluation are outside this inference entry's validated scope.
 
-Build from the source checkout:
+Build and check a release on a P800 with the supported Torch SDK.
 
 ```bash
-python packaging/f06/prepare.py
-python -m build --no-isolation packaging/f06
+make -C packaging/f06 release
 ```
+
+For a split build and device job, use `make -C packaging/f06 candidate` on the
+build host and `make -C packaging/f06 release-check WHEEL=/path/to/candidate.whl`
+on the P800. Promote the same wheel digest recorded in its `.p800.json` receipt.
+The device check loads the wheel in a fresh process with empty compilation caches.
+It executes the model residual LayerNorm matcher and compiled kernel for every
+admitted FP32 affine width, compares FP32 bit patterns against the vendor
+operator and checks the residual when both outputs are requested.
 
 `manifest.json` records every bundled source hash. `f06-doctor` verifies these
 files without running an accelerator workload. Passing that check does not

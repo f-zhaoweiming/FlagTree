@@ -1,0 +1,15 @@
+{
+  "id": "M09",
+  "phase": "cache-candidate",
+  "exit": 0,
+  "physical_card": 7,
+  "module_sha256": {
+    "native": "028f6ed3373d15ed125255ac71f7525fcf53fba20ab0ef3fb663b5888c5d4683",
+    "compiler": "52b48ebdf31c64f5849baca500ae3816845a60801270c6b8bb2a97a64163e61e",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": null,
+  "stdout": "beaf1d89d48b70c4c2795322adfd8cc47da8bb9acdd0beeac276cf8d18ef4c7c\n",
+  "command": "from triton.runtime.cache import triton_key; import hashlib; print(hashlib.sha256(triton_key().encode()).hexdigest())"
+}

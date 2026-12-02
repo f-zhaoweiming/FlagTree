@@ -1,0 +1,30 @@
+[
+  {
+    "sdk_member_present": true,
+    "staging_change": true,
+    "collection_change": true,
+    "staged": true,
+    "listed_in_package_data": true
+  },
+  {
+    "sdk_member_present": true,
+    "staging_change": false,
+    "collection_change": true,
+    "staged": false,
+    "listed_in_package_data": false
+  },
+  {
+    "sdk_member_present": true,
+    "staging_change": true,
+    "collection_change": false,
+    "staged": true,
+    "listed_in_package_data": false
+  },
+  {
+    "sdk_member_present": false,
+    "staging_change": true,
+    "collection_change": true,
+    "staged": false,
+    "listed_in_package_data": false
+  }
+]

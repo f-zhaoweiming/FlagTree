@@ -1,0 +1,15 @@
+{
+  "id": "U05",
+  "phase": "after",
+  "exit": 0,
+  "physical_card": 7,
+  "script_sha256": "44ca81dd5ec78a667eccc3db6f3272ca2219e4c164993016954b8428f49b3b40",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "47d28c83abdaee8476960029df2c9bfb428e2daab33fccb53e83e3c949e06810"
+  },
+  "probe": null,
+  "experiment": "single-guard"
+}

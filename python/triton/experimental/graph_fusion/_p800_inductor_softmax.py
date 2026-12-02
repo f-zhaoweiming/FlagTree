@@ -65,9 +65,10 @@ def _kl3_row_schedule(inputs, gm):
     if len(nodes) != 2:
         return False
     add, softmax = nodes
-    dim = softmax.kwargs.get('dim', softmax.args[1] if len(softmax.args) > 1 else None)
+    from ._p800_softmax_schema import softmax_args
+    args = softmax_args(softmax)
     return (add.target in (operator.add, torch.add, torch.ops.aten.add.Tensor) and
-            softmax.args[0] is add and dim in (-1, 1) and softmax.kwargs.get('dtype') is None)
+            not add.kwargs and args is not None and args[0] is add and args[1] in (-1, 1))
 
 
 @contextmanager

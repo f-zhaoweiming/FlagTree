@@ -21,7 +21,7 @@ def compile(graph_module, example_inputs=None, *, static_inference=False, avoid_
         if static_inference or not callable(getattr(backend, '_flagtree_wrap_module', None)):
             raise ValueError("backend must be an F06 resource autotuning backend for ordinary inference")
         import torch
-        options = {'fullgraph': True, 'dynamic': False, **kwargs}
+        options = {'dynamic': False, **kwargs}
         compiled = torch.compile(graph_module, backend=backend, **options)
         return backend._flagtree_wrap_module(compiled)
     from triton.experimental import fusion as _fusion

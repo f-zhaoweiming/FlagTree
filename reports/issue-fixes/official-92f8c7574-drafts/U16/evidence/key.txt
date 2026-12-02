@@ -1,0 +1,2 @@
+dsa.__all__ = ['UNI_SRAM', 'L1D', 'L1W', 'TM', 'alloc', 'copy', 'fill', 'subview', 'to_buffer', 'to_tensor', 'address_space', 'buffer', 'buffer_type']
+hasattr(dsa, "local_ptr") = False

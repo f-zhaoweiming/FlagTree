@@ -1,0 +1,70 @@
+#include "xpu/kernel/xtdk.h"
+#include "xpu/kernel/xtdk_simd.h"
+
+using Vec = float32x16_t;
+
+// One compact bias row per program. Extend it in shared memory so a vector
+// can cross a period boundary without issuing another global transfer.
+extern "C" __device__ void kl3_broadcast_tile(const _global_ptr_ float *x,
+        const _global_ptr_ float *bias, const _global_ptr_ float *residual,
+        _global_ptr_ float *out, int pid, int workers, int group_size, int cols,
+        int aligned_period, int tile, float factor, int mode) {
+    __shared__ __simd__ float shared[2048 + 256];
+    __simd__ float a[256], r[256];
+    const int group = pid / workers, worker = pid % workers, core = core_id();
+    if (core == 0)
+        GM2SM_ASYNC(bias + group * cols, shared, cols * sizeof(float));
+    mfence_sm_gm();
+    sync_cluster();
+    if (aligned_period != cols || cols % tile != 0) {
+        for (int i = cols + core; i < aligned_period + tile; i += core_num())
+            shared[i] = shared[i % cols];
+        mfence_sm_gm();
+        sync_cluster();
+    }
+    for (int start = (worker * core_num() + core) * tile; start < group_size;
+         start += workers * core_num() * tile) {
+        const int pos = group * group_size + start;
+        const int count = group_size - start < tile ? group_size - start : tile;
+        GM2LM_ASYNC(x + pos, a, count * sizeof(float));
+        if (mode >= 2)
+            GM2LM_ASYNC(residual + pos, r, count * sizeof(float));
+        mfence_lm();
+        const int phase = start % aligned_period;
+        int j = 0;
+        for (; j + 16 <= count; j += 16) {
+            Vec v = vload_lm_float32x16(a + j);
+            Vec b = vload_sm_float32x16(shared + phase + j);
+            Vec z;
+            if (mode == 0) {
+                Vec scaled = svmul_float32x16(factor, v);
+                asm("" : "+v"(scaled));
+                z = scaled + b;
+            } else {
+                Vec biased = v + b;
+                if (mode == 1) z = svmul_float32x16(factor, biased);
+                else if (mode == 2) z = vload_lm_float32x16(r + j) + biased;
+                else z = biased + vload_lm_float32x16(r + j);
+            }
+            vstore_lm_float32x16(a + j, z);
+        }
+        for (; j < count; ++j) {
+            float b = shared[phase + j];
+            if (mode == 0) {
+                float scaled = a[j] * factor;
+                asm("" : "+r"(scaled));
+                a[j] = scaled + b;
+            } else {
+                float biased = a[j] + b;
+                if (mode == 1) a[j] = biased * factor;
+                else if (mode == 2) a[j] = r[j] + biased;
+                else a[j] = biased + r[j];
+            }
+        }
+        mfence_lm();
+        LM2GM(a, out + pos, count * sizeof(float));
+        if (group_size - start <= workers * core_num() * tile)
+            break;
+    }
+    sync_cluster();
+}

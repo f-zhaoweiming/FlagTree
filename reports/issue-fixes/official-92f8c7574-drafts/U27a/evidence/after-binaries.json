@@ -1,0 +1,38 @@
+[
+  {
+    "file": "6YLI5IT33YW6E46CNOFGCKRSJC5RGPETNLOPTBTW4ZBZQM54NEAQ/row_sum.xpubin",
+    "sha256": "d3b284a88110e01deff62d7f3a167a5d0acb4a251247ef4b60291b62e8c8fbb4",
+    "bytes": 1728,
+    "assembly_sha256": "9aa0a1d5dcf1f7c82cb119e4f910501eadce33b127db4fd5b8f3cb6b838d0c58"
+  },
+  {
+    "file": "7BDSW6W6KP2S7LN3SCUA2DK7MCVS6H7CIRLNESUBOQGKTTOO6MGA/row_sum.xpubin",
+    "sha256": "b3134900573af45213c015165333f139b2bc84ebe4e4b702220f6c9630393e8c",
+    "bytes": 1432,
+    "assembly_sha256": "176d612b8255b8d6e61ca5af04276f0308104b83024a0e6f244c6060388cb692"
+  },
+  {
+    "file": "FNPCLRXFAJPT7P7255246VCRYUDIUAH5GE5NHE6RNCYQMA7S6YIQ/row_sum.xpubin",
+    "sha256": "5d6870b8e7e21ca15b973c5808ae87bb285cd462378d1f1630f3ca4047fe6f70",
+    "bytes": 1420,
+    "assembly_sha256": "3b79c073460cd318c31cd04bf572adeade58b8fb867c268c7c46981f544d829e"
+  },
+  {
+    "file": "FXGM3MWQZBUHJAIAQLXOS5666DSZGN2NKJWB6LJJSBF4VYJ72QHA/row_sum.xpubin",
+    "sha256": "ac432b2d415b2a5ca1beffee956f91b300498f891c81862469b98cadcf260b2f",
+    "bytes": 1428,
+    "assembly_sha256": "63c1ea422a2617daaf7d68e8f2411d9ccff30dde67ec66a1332efaa8054f6900"
+  },
+  {
+    "file": "XRXMBA736TXN3OEBXQBB6J6JGHSTG3RB4BIABTB6TDX4IUJYC6BQ/row_sum.xpubin",
+    "sha256": "364a6b123ad3d30efbd43f318b28b3fe021690695f582262b89bf5a487895f11",
+    "bytes": 1332,
+    "assembly_sha256": "3543dbf7f3444acbd45fa0b238e19290bb88b971f20a9229906dd3fcf48303a5"
+  },
+  {
+    "file": "Z3IBPIOZFMU3UE7YQRPS7243KIJBSKGUBZ4FAITJGXJK4AVAQT3A/row_sum.xpubin",
+    "sha256": "8305a74a672d8372b9d869faa24ea3a62dac1d98a27b9b405df3506acd6633c3",
+    "bytes": 1728,
+    "assembly_sha256": "d079166892a91f359e8837ccfebb26ad2a876abf47134870474b54b6e7693dcd"
+  }
+]

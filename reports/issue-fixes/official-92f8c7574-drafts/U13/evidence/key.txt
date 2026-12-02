@@ -1,0 +1,3 @@
+descriptor-pass.mlir:33  %src = tt.make_tensor_descriptor %source, [%c16_i32, %c144_i32], [%c144_i64, %c1_i64] : <bf16>, <tensor<1x128xbf16>>
+descriptor-pass.mlir:34  %dst = tt.make_tensor_descriptor %destination, [%c16_i32, %c160_i32], [%c160_i64, %c1_i64] : <bf16>, <tensor<1x128xbf16>>
+descriptor-pass.mlir:37  "triton_xpu.tle_copy_g2l"(%src, %12, %c8_i32, %row, %c144_i64, %c1_i64, %c16_i32, %c144_i32) <{is_sync = true, operandSegmentSizes = array<i32: 1, 2, 1, 2, 2>}> : (!tt.tensordesc<tensor<1x128xbf16>>, i32, i32, !ttg.memdesc<1x128xbf16, #shared, #smem, mutable>, i64, i64, i32, i32) -> () loc(#loc)

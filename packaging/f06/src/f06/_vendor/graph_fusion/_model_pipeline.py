@@ -36,7 +36,10 @@ class _CompiledPipeline:
         if self._f06_resource_factory is None:
             return {}
         if self._f06_resource_candidates is None:
-            self._f06_resource_candidates = self._f06_resource_factory()
+            variants = self._f06_resource_factory()
+            if not variants and not self._f06_audit:
+                return {}
+            self._f06_resource_candidates = variants
         if self._f06_resource_allowlist is not None:
             return {kind: call for kind, call in self._f06_resource_candidates.items()
                     if kind in self._f06_resource_allowlist}
@@ -142,12 +145,17 @@ def compile_pipeline(tensor_model, *, prepare, output_template=None, source_prec
 
         tensor_model = FinalOutputCast(tensor_model).eval()
     result = _CompiledPipeline(prepare, compile_model(tensor_model, fullgraph=True, **kwargs), source_precision)
+    result._f06_execution_plans = kwargs.get('_execution_plans')
     if kwargs.get('resource_policy','auto') == 'auto':
         def resource_variants():
             import torch
             from ._p800_inductor_gelu import _on_p800
-            if not any(x.device.type == 'cuda' and _on_p800(x.device)
-                       for x in (*tensor_model.parameters(), *tensor_model.buffers())):
+            # A stateless graph can receive all its P800 tensors as arguments.
+            input_targets = [r['p800_inputs'] for r in result._f06_audit if 'p800_inputs' in r]
+            on_p800 = all(input_targets) if input_targets else any(
+                x.device.type == 'cuda' and _on_p800(x.device)
+                for x in (*tensor_model.parameters(), *tensor_model.buffers()))
+            if not on_p800:
                 return {}
             # A precision-boundary rejection can leave the original vendor
             # graph as the baseline. It has no generated kernel to retarget;

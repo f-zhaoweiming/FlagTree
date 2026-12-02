@@ -1,0 +1,3 @@
+libdevice-exp2.ll:6  @__const._ZN3xpu5exp2fEf.T = private unnamed_addr addrspace(1) constant [32 x i64] […]
+libdevice-exp2.ll:46  %conv1.i = fpext float %30 to double
+libdevice-exp2.ll:88  %conv30.i = fptrunc double %mul29.i to float

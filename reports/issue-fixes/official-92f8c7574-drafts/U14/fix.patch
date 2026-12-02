@@ -1,0 +1,12 @@
+--- a/third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_norm/README.md
++++ b/third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_norm/README.md
+@@ -36,6 +36,9 @@
+ 5. **bf16 上不了这条路**：XPU3 没有 addrspace 2 的 16-bit float store，而且 f16 / i16
+    两种容器都会被 `OPTIMIZE_O3` 的 InstCombine 折回 `store bfloat`。只能 gate 回 LM 路径，
+    并如实说明那 1.6x。
++   如果共享 BF16 缓冲参与计算，普通 GM 写回在 dtype 转换时报类型错误，可先用
++   `tl.store(local_ptr, result.to(tl.bfloat16))` 将结果存入 LM，再用 `tle.gpu.copy`
++   搬到按实际行距、tile 偏移构造的输出描述符。
+ 6. **测量**：`XPU_EVENT_KL3_ENABLE=1` 必须开（否则 `do_bench` 静默返回 0.0）；用
+    `CUDA_VISIBLE_DEVICES` 选卡（`XPU_VISIBLE_DEVICES` 会在 import 阶段炸）；跑之前探空闲卡
+    （有一次带着 26.8GB 残留显存的卡把某个 shape 量成 165ms，正常 18ms）；

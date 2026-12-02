@@ -1,0 +1,11 @@
+--- a/third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_reduce/references/reduce_envelope.md
++++ b/third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_reduce/references/reduce_envelope.md
+@@ -29,7 +29,7 @@
+ 
+ **Use zero-fill instead**, and only where the overhang leaves the tensor. See SKILL.md;
+ the short version is that a clamped `tle.gpu.copy` leaves stale LM bytes, and clearing
+-the buffer before the one short step makes an arbitrary extent exact (verified on
++the buffer before the short copy supplies zeros to the lanes it leaves unwritten (verified on
+ f32/f16/bf16/int8/16/32/64 over 64x100, 64x513, 256x1000, 8192x8191, 600x40999 at
+ YBLOCK 128, 64x3).
+ 

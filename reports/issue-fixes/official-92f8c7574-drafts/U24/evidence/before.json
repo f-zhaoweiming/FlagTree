@@ -1,0 +1,48 @@
+{
+  "id": "U24",
+  "phase": "before",
+  "exit": 0,
+  "elapsed_s": 4.324,
+  "script_sha256": "017d4bcdc0330560545b2fa57075c9b4692ec6a4ebc5b3d12044d487d1cb5aaf",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "physical_card": 7,
+  "probe": [
+    {
+      "public_exp2": true,
+      "max_abs": 4.76837158203125e-07,
+      "time": {
+        "device_us": 15577.407836914062,
+        "wall_us": 15607.92
+      }
+    },
+    {
+      "public_exp2": false,
+      "max_abs": 0.0,
+      "time": {
+        "device_us": 149.87599849700928,
+        "wall_us": 173.067
+      }
+    },
+    {
+      "public_exp2": false,
+      "max_abs": 0.0,
+      "time": {
+        "device_us": 146.97900414466858,
+        "wall_us": 169.628
+      }
+    },
+    {
+      "public_exp2": true,
+      "max_abs": 4.76837158203125e-07,
+      "time": {
+        "device_us": 15576.152801513672,
+        "wall_us": 15606.75
+      }
+    }
+  ]
+}

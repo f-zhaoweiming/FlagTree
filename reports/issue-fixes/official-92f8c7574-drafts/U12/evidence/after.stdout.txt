@@ -1,0 +1,12 @@
+[
+  {
+    "requested": "GPUTarget(backend='cuda', arch=86, warp_size=32)",
+    "resolved": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+    "sum": 561.0
+  },
+  {
+    "requested": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+    "resolved": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+    "sum": 561.0
+  }
+]

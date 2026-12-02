@@ -12,6 +12,43 @@ from functools import lru_cache, partial
 _ACTIVE = ContextVar('p800_large_gemm_candidates', default=False)
 _ROW_BIAS = ContextVar('p800_matrix_row_bias', default=False)
 
+# None outside public-output calibration, () while observing the normal choices.
+public_matrix_choice = ContextVar('p800_public_matrix_choice', default=None)
+
+
+def _measured_alternative(timings, native_type, template_type):
+    from math import isfinite
+    valid = [(choice, float(ms)) for choice, ms in timings.items() if isfinite(ms) and ms > 0]
+    if not valid:
+        return None
+    winner, best_ms = min(valid, key=lambda entry: entry[1])
+    if isinstance(winner, native_type):
+        other = template_type
+    elif isinstance(winner, template_type):
+        other = native_type
+    else:
+        return None
+    alternative = min((entry for entry in valid if isinstance(entry[0], other)),
+                      key=lambda entry: entry[1], default=None)
+    if alternative is None:
+        return None
+    choice, next_ms = alternative
+    return winner.hash_key(), choice.hash_key(), next_ms - best_ms
+
+
+def next_matrix_choice(audit, tried):
+    # Change one repeated input layout at a time, starting with the least
+    # measured extra latency over the graph. Equal timings retain trace order.
+    costs = {}
+    for graph in audit:
+        for record in graph.get('matrix_candidates', ()):
+            if record.get('event') == 'measured_matrix_alternative':
+                key = (record['operator'], record['inputs'], record['alternative'])
+                if key not in tried:
+                    costs[key] = costs.get(key, 0.) + record['extra_ms']
+    return min(costs, key=costs.get, default=None)
+
+
 
 def _precompile_sdnn_config(tuner, *args, **kwargs):
     from ._p800_model_schedule import _compile_buffer_option
@@ -315,7 +352,8 @@ def p800_gemm_candidates(device, audit, *, full_k=False, native_bias=False):
     from torch._inductor.scheduler import Scheduler
     from torch._inductor.virtualized import V
     from torch._inductor.kernel import mm as registration  # noqa: F401
-    from torch._inductor.select_algorithm import TritonTemplateKernel
+    from torch._inductor.select_algorithm import (AlgorithmSelectorCache, ExternKernelCaller, TritonTemplateCaller,
+                                                   TritonTemplateKernel, create_inputs_key)
     from ._p800_inductor_gelu import _on_p800
     from ._p800_matmul import native_template_eligibility
     if not _on_p800(device):
@@ -334,6 +372,39 @@ def p800_gemm_candidates(device, audit, *, full_k=False, native_bias=False):
                 if _ROW_BIAS.get() and templates == [registration.aten_addmm]:
                     return [_native_row_bias_choice().bind(inputs.nodes(), layout, alpha=1, beta=1)]
                 return previous_choices.get_mm_configs(inputs, layout, templates, name, *args, **kwargs)
+
+        observe_matrix = public_matrix_choice.get() is not None
+        saved_lookup = vars(AlgorithmSelectorCache).get('lookup')
+        original_lookup = AlgorithmSelectorCache.lookup
+        original_select = AlgorithmSelectorCache.__call__
+
+        def select(selector, name, choices, input_nodes, layout, *args, **kwargs):
+            target = public_matrix_choice.get()
+            if target and _ACTIVE.get() and name == target[0] and create_inputs_key(input_nodes) == target[1]:
+                matching = [c for c in choices if c.hash_key() == target[2]]
+                if len(matching) == 1:
+                    # Pass the measured implementation into the normal selector
+                    # before Inductor builds a MultiTemplateBuffer. Filtering
+                    # lookup results alone still leaves the other templates
+                    # available to later scheduler decisions.
+                    choices = matching
+                    audit.append(dict(event='matrix_public_validation', operator=name, inputs=target[1],
+                                      alternative=target[2], selected_for_public_validation=True))
+            return original_select(selector, name, choices, input_nodes, layout, *args, **kwargs)
+
+        def lookup(selector, choices, op, inputs, benchmark, *args, **kwargs):
+            timings = original_lookup(selector, choices, op, inputs, benchmark, *args, **kwargs)
+            target = public_matrix_choice.get()
+            if target is None or not _ACTIVE.get() or op not in ('mm', 'addmm'):
+                return timings
+            measured = _measured_alternative(timings, ExternKernelCaller, TritonTemplateCaller)
+            if measured is None:
+                return timings
+            winner, alternate, extra_ms = measured
+            record = dict(event='measured_matrix_alternative', operator=op, inputs=inputs,
+                          fastest=winner, alternative=alternate, extra_ms=extra_ms)
+            audit.append(record)
+            return timings
 
         original_fuse = Scheduler.can_fuse
         original_speedup = Scheduler.speedup_by_fusion
@@ -427,6 +498,9 @@ def p800_gemm_candidates(device, audit, *, full_k=False, native_bias=False):
                     _ACTIVE.reset(token)
             return lower
         try:
+            if observe_matrix:
+                AlgorithmSelectorCache.lookup = lookup
+                AlgorithmSelectorCache.__call__ = select
             Scheduler.can_fuse = can_fuse
             Scheduler.speedup_by_fusion = speedup
             TritonTemplateKernel.jit_lines = jit_lines
@@ -437,6 +511,12 @@ def p800_gemm_candidates(device, audit, *, full_k=False, native_bias=False):
             with V.set_choices_handler(Choices()):
                 yield
         finally:
+            if observe_matrix:
+                AlgorithmSelectorCache.__call__ = original_select
+                if saved_lookup is None:
+                    del AlgorithmSelectorCache.lookup
+                else:
+                    AlgorithmSelectorCache.lookup = saved_lookup
             Scheduler.can_fuse = original_fuse
             Scheduler.speedup_by_fusion = original_speedup
             TritonTemplateKernel.jit_lines = original_jit_lines

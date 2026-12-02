@@ -1,0 +1,4 @@
+sigmoid.ttxir:40  %22 = triton_xpu.vsigmoidf %21, : tensor<512xvector<16xf32>, #cluster2>
+sigmoid.ll:324  %52 = call float @llvm.xpu.exp2f(float %48)
+sigmoid.ll:325  %53 = call float @llvm.xpu.exp2f(float %49)
+sigmoid.ll:326  %54 = call float @llvm.xpu.exp2f(float %50)

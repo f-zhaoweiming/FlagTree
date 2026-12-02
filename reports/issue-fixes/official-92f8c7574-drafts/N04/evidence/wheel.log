@@ -1,0 +1,21 @@
+warning: build_py: byte-compiling is disabled, skipping.
+
+<env>/lib/python3.10/site-packages/setuptools/_distutils/cmd.py:90: SetuptoolsDeprecationWarning: setup.py install is deprecated.
+!!
+
+        ********************************************************************************
+        Please avoid running ``setup.py`` directly.
+        Instead, use pypa/build, pypa/installer or other
+        standards-based tools.
+
+        See https://blog.ganssle.io/articles/2021/10/setup-py-deprecated.html for details.
+        ********************************************************************************
+
+!!
+  self.initialize_options()
+warning: install_lib: byte-compiling is disabled, skipping.
+
+[11/29/26 04:16:30] ERROR    listing git files failed - pretending     git.py:26
+                             there aren't any                                   
+copying <run>/sdk/bin/llvm-link to <run>/drafts/wheel-check/third_party/xpu/backend/llvm19/bin/llvm-link
+{"wheel_member": "triton/backends/xpu/llvm19/bin/llvm-link", "package_data": ["llvm19/bin/llvm-link"], "digest": "f24d825a5451bea423c9356e4dc53ff174d87dd0f09e8536966f2f286bdaf168", "matches_sdk": true}

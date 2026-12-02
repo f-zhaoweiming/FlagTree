@@ -1,0 +1,14 @@
+Traceback (most recent call last):
+  File "<run>/compile_ir.py", line 89, in compile_one
+    result = triton.compile(ASTSource(kernel, sig, constexprs=const, attrs=attrs), target=target, options=vars(parsed))
+  File "<run>/rt-ir/triton/compiler/compiler.py", line 428, in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+  File "<run>/rt-ir/triton/compiler/compiler.py", line 349, in run_stage
+    next_module = compile_ir(module, metadata)
+  File "<run>/rt-ir/triton/backends/xpu/compiler.py", line 913, in <lambda>
+    stages["llir"] = lambda src, metadata: self.make_llir(src, metadata, options)
+  File "<run>/rt-ir/triton/backends/xpu/compiler.py", line 727, in make_llir
+    pm.run(mod, 'make_llir')
+RuntimeError: PassManager::run failed: loc("<run>/cases/U27a/case.py":9:0): invalid element type in packLLElements. Expected '!llvm.ptr<2>' but got '!llvm.ptr'
+loc("<run>/cases/U27a/case.py":9:0): Failures have been detected while processing an MLIR pass pipeline
+  note: Pipeline failed while executing `ConvertTritonXPUToLLVM` on 'builtin.module' operation: reproducer generated at `<run>/offline/U27a/fp32-cols8-stage3-mode0/input.make_llir.repro.mlir`

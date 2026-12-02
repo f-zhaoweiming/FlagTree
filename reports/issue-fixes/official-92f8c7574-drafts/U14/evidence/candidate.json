@@ -1,0 +1,26 @@
+{
+  "id": "U14",
+  "phase": "after",
+  "exit": 0,
+  "elapsed_s": 9.334,
+  "script_sha256": "d31ded94f74138fc209db68e8262ee7aa994e411d7dd9f22833d8b7430c302ea",
+  "module_sha256": {
+    "native": "a41c1e4dbcc916d8efe583687de4dad2e06ccb3dc9783dd41c9a937a0f4c3914",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "physical_card": 7,
+  "probe": [
+    {
+      "dma": false,
+      "error": "CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\n"
+    },
+    {
+      "dma": true,
+      "bad": 0,
+      "max_abs": 0.03125,
+      "guard": true
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "dma": false,
+    "error": "PassManager::run failed: loc(\"<run>/drafts/U14/repro.py\":36:48): 'tt.store' op failed to verify that value type matches ptr type\nloc(\"<run>/drafts/U14/repro.py\":17:0): Failures have been detected while processing an MLIR pass pipeline\n  note: Pipeline failed while executing `TritonXPUTLEDtypeConvert` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U14/before/pipeline.make_ttxir.repro.mlir`"
+  },
+  {
+    "dma": true,
+    "bad": 0,
+    "max_abs": 0.03125,
+    "guard": true
+  }
+]

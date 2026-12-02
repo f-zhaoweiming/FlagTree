@@ -1,0 +1,14 @@
+[
+  {
+    "file": "3NESSKNJJODRLXMFMN6367SA6MIGAA3F2RB7VNTFGLLHI5Z2SAQA/bf_output.xpubin",
+    "sha256": "9872371911cd0ae432b1724c4021da46c27fee08aa18d2ff2a2b3ea2e19f375c",
+    "bytes": 6976,
+    "assembly_sha256": "d32918762142ea1ab3eeb2fcb7cba76004385b25b43ddd02cf52c9953d5a763b"
+  },
+  {
+    "file": "WVJRM74YDCZXRK23XZJ3JWITQL6K5ORQXHRO5YQPIMI6VNLBU2JA/bf_output.xpubin",
+    "sha256": "dd71bda38078a93319be35865c330cc56dcd9b90f448bac5ad0143cf940f64eb",
+    "bytes": 3060,
+    "assembly_sha256": "823dfd36ff481c81083395de4186ed0086dbe53eb9ac873253a1b5a5e34790cc"
+  }
+]

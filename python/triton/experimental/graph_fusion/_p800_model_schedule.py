@@ -1,9 +1,10 @@
 """P800 alternatives for Inductor's complete FP32 tensor graph.
 
-Inductor generates pointwise bodies using LM-sized packets. Short softmax and
-explicit non-contiguous copies retain the vendor implementations as graph nodes.
+Inductor generates pointwise bodies using LM-sized packets. Short softmax
+uses a vector row kernel and explicit non-contiguous copies use a native clone.
 """
 from contextlib import contextmanager
+from functools import lru_cache
 import ast
 import copy
 import hashlib
@@ -12,7 +13,7 @@ from threading import RLock, get_ident
 
 import torch
 import torch.nn.functional as F
-from torch._inductor.lowering import make_fallback
+from torch._inductor.lowering import fallback_handler, register_lowering
 
 _BACKEND_OPTION_LOCK = RLock()
 
@@ -27,20 +28,35 @@ def _fake_contiguous(x):
     return torch.empty(x.shape, dtype=x.dtype, device=x.device)
 
 
-make_fallback(torch.ops.flagtree_p800.model_contiguous.default, warn=False)
+@register_lowering(torch.ops.flagtree_p800.model_contiguous.default, type_promotion_kind=None)
+def _lower_contiguous(x):
+    # Keep the native block transpose opaque through decomposition, then emit
+    # its ATen call directly in the wrapper.
+    return fallback_handler(torch.ops.aten.clone.default, add_to_fallback_set=False)(
+        x, memory_format=torch.contiguous_format)
 
 
 @torch.library.custom_op('flagtree_p800::model_short_softmax', mutates_args=())
-def _short_softmax(x: torch.Tensor, dim: int) -> torch.Tensor:
+def _short_softmax(x: torch.Tensor, dim: int, revision: str = '') -> torch.Tensor:
     return torch.softmax(x, dim=dim)
 
 
 @_short_softmax.register_fake
-def _fake_short_softmax(x, dim):
+def _fake_short_softmax(x, dim, revision=''):
     return torch.empty(x.shape, dtype=x.dtype, device=x.device)
 
 
-make_fallback(torch.ops.flagtree_p800.model_short_softmax.default, warn=False)
+@register_lowering(torch.ops.flagtree_p800.model_short_softmax.default, type_promotion_kind=None)
+def _lower_short_softmax(x, dim, revision=''):
+    from ._p800_short_softmax import lower
+    return lower(x, dim)
+
+
+@lru_cache(None)
+def short_softmax_revision():
+    root = Path(__file__).parent
+    return hashlib.sha256((root / '_p800_short_softmax.py').read_bytes() +
+                          (root / '_p800_vector_rows.xpu').read_bytes()).hexdigest()
 
 
 def schedule_variants(bases):
@@ -55,7 +71,9 @@ def schedule_variants(bases):
             continue
         seen.add(graph.code)
         scheduled = copy.deepcopy(graph)
+        from ._p800_broadcast_tiles import rewrite as schedule_broadcasts
         copies = preserve_block_transpose(scheduled) + preserve_short_softmax(scheduled)
+        copies += schedule_broadcasts(scheduled)
         for suffix in ('', '2048'):
             variants.append((name + suffix, copy.deepcopy(scheduled), regions + copies))
         if any(n.op == 'call_function' and n.target in
@@ -66,13 +84,33 @@ def schedule_variants(bases):
     return variants
 
 
+def _add_bias_to_product(product, bias):
+    from torch._inductor import ir
+    from torch._inductor.virtualized import V
+
+    if V.graph.cpp_wrapper:
+        return fallback_handler(torch.ops.aten.add.Tensor, add_to_fallback_set=False)(product, bias)
+
+    # addmm owns this fresh GEMM buffer. Keep a single storage identity through
+    # reuse planning, including when other GEMMs have the same shape.
+    inputs = [ir.ExternKernel.realize_input(t) for t in (product, bias)]
+    write = ir.MutatingFirstArgExternKernel(
+        None, ir.NoneLayout(device=product.get_device()), ir.ExternKernel.unwrap_storage(inputs),
+        constant_args=(), python_kernel_name='torch.ops.aten.add_.Tensor',
+    )
+    V.graph.mark_buffer_mutated(product.get_name())
+    write.name = V.graph.register_buffer(write)
+    V.graph.register_operation(write)
+    return product
+
+
 @contextmanager
 def _split_fp32_addmm(enabled):
     """Avoid the SDK's materialized bias broadcast in unit-scale FP32 addmm."""
     if not enabled:
         yield
         return
-    from torch._inductor.lowering import fallback_handler, lowerings
+    from torch._inductor.lowering import lowerings
     from torch._inductor.kernel import mm as _mm_registration  # noqa: F401
     op = torch.ops.aten.addmm.default
     original = lowerings[op]
@@ -81,11 +119,7 @@ def _split_fp32_addmm(enabled):
                 and alpha == 1 and beta == 1
                 and all(x.get_dtype() == torch.float32 for x in (bias, lhs, rhs))):
             product = lowerings[torch.ops.aten.mm.default](lhs, rhs)
-            # The native add broadcasts directly. Letting the current XPU
-            # pointwise codegen implement this gather was slower than the
-            # materialized addmm in complete CLIP validation. This fallback
-            # remains one node in Inductor's graph and uses no full bias copy.
-            return fallback_handler(torch.ops.aten.add.Tensor, add_to_fallback_set=False)(product, bias)
+            return _add_bias_to_product(product, bias)
         # Preserve scaling, NaN/zero-beta semantics and other dtypes verbatim.
         return original(bias, lhs, rhs, beta=beta, alpha=alpha)
     try:
@@ -160,12 +194,18 @@ def _validate_buffer_option(binary, requested, forwarded):
     return dict(requested=requested, actual=actual, retuned=actual != requested)
 
 
-def p800_fixed_config(*args, **kwargs):
+def p800_fixed_config(*args, _f06_packet_budget=None, **kwargs):
     """Preserve backend options through deferred compilation; no launch wrapper."""
     from torch._inductor.runtime.triton_heuristics import fixed_config
-    buffer_bytes = kwargs['triton_meta']['buffer_size_limit']
+    meta = kwargs['triton_meta']
+    requested = meta['buffer_size_limit']
     decorate = fixed_config(*args, **kwargs)
     def apply(fn):
+        estimate = None
+        if _f06_packet_budget is not None:
+            from ._p800_search_cost import packet_start
+            estimate = packet_start(fn.src, meta['signature'], requested, _f06_packet_budget)
+        buffer_bytes = estimate['initial'] if estimate is not None else requested
         tuner = decorate(fn)
         original = tuner._precompile_config
         def compile_config(*a, **kw):
@@ -173,6 +213,8 @@ def p800_fixed_config(*args, **kwargs):
                 result = original(*a, **kw)
             binary = getattr(result, 'kernel', result)
             tuner.p800_buffer_choice = _validate_buffer_option(binary, buffer_bytes, forwarded)
+            if estimate is not None:
+                tuner.p800_buffer_choice['packet_estimate'] = estimate
             return result
         tuner._precompile_config = compile_config
         return tuner
@@ -241,6 +283,60 @@ def _row_host_bench(tuner, launcher, *args, with_profiler=False, **kwargs):
     return measured
 
 
+def expose_embedding_mask_floor(gm):
+    """Keep the verified FP32 masked-mean denominator inside the row reduction."""
+    import operator
+    from ._model_inductor import _value
+    from ._operator_precision import _minmax_call
+
+    records = []
+    for node in gm.graph.nodes:
+        call = _minmax_call(node)
+        if call is None or call[0] != torch.ops.aten.clamp.default:
+            continue
+        summed, lower, upper = call[1]
+        if type(lower) is not float or lower != 1e-9 or upper is not None or len(node.users) != 1:
+            continue
+        divide, = node.users
+        if (divide.op != 'call_function' or divide.target != operator.truediv or len(divide.args) != 2
+                or divide.args[1] is not node or summed.op != 'call_method' or summed.target != 'sum'
+                or summed.args[1:] != (1,) or summed.kwargs):
+            continue
+        cast = summed.args[0]
+        if (not isinstance(cast, torch.fx.Node) or cast.op != 'call_method' or cast.target != 'to'
+                or cast.args[1:] != (torch.float32,)
+                or cast.kwargs):
+            continue
+        mask = _value(cast.args[0])
+        if (not isinstance(mask, torch.Tensor) or mask.dtype != torch.int64 or mask.device.type != 'cuda'
+                or any(type(n) is not int for n in mask.shape) or tuple(mask.shape) != (10, 54, 384)):
+            continue
+        # A sum of 54 int64 values converted to FP32 has magnitude < 54*2**63.
+        # Even nonbinary masks are finite. The one-sided scalar floor is exactly
+        # clamp_min here, including an empty mask; the native clamp stays
+        # available for other bounds, dtypes and potentially nonfinite inputs.
+        node.op, node.target = 'call_function', torch.ops.aten.clamp_min.default
+        node.args, node.kwargs = (summed, lower), {}
+        records.append(dict(kind='fp32_integer_mask_sum_floor', node=node.name, floor=lower))
+    if records:
+        gm.recompile()
+    return records
+
+
+def _embedding_reduction_xblock(source):
+    """Recognize the two measured static masked FP32 reductions in generated Triton."""
+    # The arithmetic body and its masks stay exactly as Inductor emitted them.
+    # Power-of-two size hints alone cannot distinguish these workloads.
+    lines = {line.strip() for line in source.splitlines()}
+    if 'xnumel = 550' in lines and 'r0_numel = 96' in lines:
+        if source.count('tl.sum(') == 1 and 'libdevice.sqrt(' in source and '1e-12' in source and '*i1' in source:
+            return 16
+    if 'xnumel = 3840' in lines and 'r0_numel = 54' in lines:
+        if source.count('tl.sum(') == 2 and '1e-09' in source and '*i64' in source and '*fp32' in source:
+            return 32
+    return None
+
+
 def p800_persistent_reduction(size_hints, reduction_hint=False, triton_meta=None,
                               filename=None, inductor_meta=None):
     """Persist the row search in generated code, including independent workers."""
@@ -252,6 +348,10 @@ def p800_persistent_reduction(size_hints, reduction_hint=False, triton_meta=None
     original = h._persistent_reduction_configs(hints, reduction_hint, meta)
     configs = _row_reduction_configs(hints, original, reduction_hint,
                                     (triton_meta or {}).get('signature', {}), meta)
+    embedding_block = (triton_meta or {}).get('f06_embedding_xblock')
+    if embedding_block is not None:
+        from triton import Config
+        configs = [Config({'XBLOCK': embedding_block}, num_warps=2, num_stages=1)]
     meta['persistent_reduction'] = True
     configs = h._maybe_filter_configs_for_tma_restrictions(meta, configs)
     meta.pop('persistent_reduction')
@@ -263,14 +363,15 @@ def p800_persistent_reduction(size_hints, reduction_hint=False, triton_meta=None
         tuner.p800_row_timings = []
         # These fields must survive Torch's backend-option whitelist in the
         # asynchronous compiler worker, just like the fixed-config path.
-        requested = (triton_meta or {}).get('buffer_size_limit', 512)
+        requested = 512 if embedding_block is not None else (triton_meta or {}).get('buffer_size_limit', 512)
         reuse = bool((triton_meta or {}).get('xpu_reduction_reuse', False))
         half_cache = bool((triton_meta or {}).get('xpu_reduction_half_cache', False))
         tree = bool((triton_meta or {}).get('xpu_reduction_tree', False))
         shared = bool((triton_meta or {}).get('xpu_row_shared', False))
         original = tuner._precompile_config
         def compile_config(*a, **kw):
-            with _compile_buffer_option(fn, requested, reduction_reuse=reuse,
+            with _compile_buffer_option(fn, requested, 'cluster' if embedding_block is not None else None,
+                                        reduction_reuse=reuse,
                                          reduction_tree=tree, row_shared=shared,
                                          reduction_half_cache=half_cache) as forwarded:
                 result = original(*a, **kw)
@@ -383,51 +484,81 @@ def sdnn_pointwise_eligibility(source, signature):
     return True, 'contiguous_elementwise_ew_dma'
 
 
-def preserve_short_softmax(gm):
+def preserve_short_softmax(gm, *, encoder_attention_only=False, attention_routes=None):
     from ._model_inductor import _value
-    records = []
+    from ._p800_attention_layout import rewrite as native_attention
+    from ._p800_softmax_schema import softmax_args
+    from ._p800_attention_route import _sites
+    explicit = {s.name for s, _ in _sites(gm.graph)} if encoder_attention_only else set()
+    preserve = {name for name, row in (attention_routes or {}).items() if row['decision'] == 'original_fused'}
+    records = native_attention(gm, preserve) if encoder_attention_only else []
     for node in gm.graph.nodes:
-        if node.op != 'call_function' or node.target not in (F.softmax, torch.softmax):
+        args = softmax_args(node)
+        if args is None:
             continue
-        # The pure replacement cannot preserve an explicit out buffer or its
-        # aliasing contract. Do not discard unrecognized call arguments.
-        allowed = {'dim', 'dtype', '_stacklevel'} if node.target is F.softmax else {'dim', 'dtype'}
-        if set(node.kwargs) - allowed:
+        tensor, dim = args
+        value = _value(tensor)
+        if encoder_attention_only and (node.name not in explicit or node.name in preserve):
             continue
-        value = _value(node.args[0])
-        dim = node.kwargs.get('dim', node.args[1] if len(node.args) > 1 else None)
-        # A dtype override has independent semantics and remains native Inductor.
+        # The native softmax boundary keeps explicit FP32 QK and probability–V
+        # products from being contracted to the P800 efficient-attention kernel.
+        # softmax_args verifies that the requested dtype preserves the score tensor.
         if (not isinstance(value, torch.Tensor) or value.dtype != torch.float32
                 or value.layout != torch.strided or value.ndim < 2
                 or type(dim) is not int or dim not in (-1, value.ndim - 1)
-                or type(value.shape[-1]) is not int or not 2 <= value.shape[-1] <= 128
-                or node.kwargs.get('dtype') is not None or len(node.args) > 2):
+                or (not encoder_attention_only and (type(value.shape[-1]) is not int or value.shape[-1] < 2))):
             continue
-        node.target = torch.ops.flagtree_p800.model_short_softmax.default
-        node.args = (node.args[0], dim)
+        node.op, node.target = 'call_function', torch.ops.flagtree_p800.model_short_softmax.default
+        node.args = (tensor, dim, short_softmax_revision())
         node.kwargs = {}
-        records.append(dict(kind='short_softmax', node=node.name, state='vendor_reduction_in_inductor_graph'))
+        kind = 'explicit_fp32_attention' if encoder_attention_only else 'short_softmax'
+        records.append(dict(kind=kind, node=node.name, state='explicit_reduction_in_inductor_graph'))
     gm.graph.lint()
     gm.recompile()
     return records
 
 
-def preserve_block_transpose(gm):
+def preserve_block_transpose(gm, nodes=None):
+    from torch._prims_common import is_non_overlapping_and_dense
     from ._model_inductor import _value
     records = []
-    for node in gm.graph.nodes:
-        if not (node.op == 'call_method' and node.target == 'contiguous'
-                and len(node.args) == 1 and not node.kwargs):
+    for node in list(gm.graph.nodes if nodes is None else nodes):
+        contiguous = ((node.op == 'call_method' and node.target == 'contiguous') or
+                      (node.op == 'call_function' and node.target == torch.ops.aten.contiguous.default))
+        explicit = (contiguous and len(node.args) == 1 and
+                    (not node.kwargs or node.kwargs == {'memory_format': torch.contiguous_format}))
+        reshape = ((node.op == 'call_method' and node.target == 'reshape') or
+                   (node.op == 'call_function' and node.target in (torch.reshape, torch.ops.aten.reshape.default)))
+        if not explicit and not (reshape and node.args):
             continue
         value = _value(node.args[0])
         if (not isinstance(value, torch.Tensor) or value.dtype != torch.float32
                 or value.layout != torch.strided or value.ndim < 2 or value.is_contiguous()
                 or not all(type(n) is int for n in value.shape)):
             continue
-        node.op, node.target = 'call_function', torch.ops.flagtree_p800.model_contiguous.default
+        if explicit:
+            node.op, node.target = 'call_function', torch.ops.flagtree_p800.model_contiguous.default
+            node.kwargs = {}
+        else:
+            result = _value(node)
+            if (not isinstance(result, torch.Tensor) or not result.is_contiguous()
+                    or not all(type(n) is int for n in (*value.stride(), *result.shape))
+                    or not is_non_overlapping_and_dense(value)):
+                continue
+            # Probe PyTorch's actual view-or-copy decision on storage-free
+            # metadata. In particular, splitting a strided dimension can alias.
+            layout = torch.empty_strided(value.shape, value.stride(), device='meta')
+            if torch._C._is_alias_of(layout, layout.reshape(result.shape)):
+                continue
+            source = node.args[0]
+            with gm.graph.inserting_before(node):
+                packed = gm.graph.call_function(torch.ops.flagtree_p800.model_contiguous.default, (source,))
+            packed.meta['example_value'] = value.new_empty(value.shape)
+            node.replace_input_with(source, packed)
         records.append(dict(kind='block_transpose', node=node.name, state='vendor_copy_in_inductor_graph'))
-    gm.graph.lint()
-    gm.recompile()
+    if records:
+        gm.graph.lint()
+        gm.recompile()
     return records
 
 
@@ -435,7 +566,7 @@ def preserve_block_transpose(gm):
 def p800_lm_schedule(buffer_bytes=None, split_addmm=False, resource_kind='auto', resource_audit=None,
                      buffer_audit=None, fp16_buffer_bytes=None,
                      reduction_reuse=False, reduction_tree=False, row_shared=False,
-                     reduction_half_cache=False):
+                     reduction_half_cache=False, cost_pruning=False):
     if resource_kind not in ('auto','cluster','sdnn'):
         raise ValueError('Unknown P800 pointwise resource')
     from torch._dynamo.convert_frame import compile_lock
@@ -483,6 +614,9 @@ def p800_lm_schedule(buffer_bytes=None, split_addmm=False, resource_kind='auto',
             source = original_kernel(kernel, *args, **kwargs)
         row_marker = '@triton_heuristics.persistent_reduction('
         if kernel.inside_reduction and source.count(row_marker) == 1:
+            block = _embedding_reduction_xblock(source)
+            if block is not None:
+                source = source.replace('triton_meta={', f"triton_meta={{'f06_embedding_xblock': {block}, ", 1)
             identity = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
             source = ('from triton.experimental.graph_fusion._p800_model_schedule import p800_persistent_reduction\n'
                       '# P800 row schedule policy: ' + identity + '\n' +
@@ -501,8 +635,18 @@ def p800_lm_schedule(buffer_bytes=None, split_addmm=False, resource_kind='auto',
                 raise RuntimeError('Unrecognized fixed-config code generation')
             identity = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
             decorator = ('p800_sdnn_config' if use_sdnn else 'p800_cluster_config') if explicit_resource else 'p800_fixed_config'
-            source = ('from triton.experimental.graph_fusion._p800_model_schedule import '+decorator+'\n'
-                      '# P800 model schedule policy: '+identity+'\n' + source.replace(marker, '@'+decorator+'('))
+            prefix = 'from triton.experimental.graph_fusion._p800_model_schedule import ' + decorator + '\n'
+            if cost_pruning and not explicit_resource and not kernel.inside_reduction:
+                import os
+                from . import _p800_search_cost
+                budget = int(os.environ.get('TRITON_TUNE_BUFFER_LM_SIZE') or 8000)
+                policy = hashlib.sha256(Path(_p800_search_cost.__file__).read_bytes()).hexdigest()[:16]
+                # Inductor replaces placeholders when it renders the wrapper. Inspect
+                # the resulting JITFunction source inside the decorator, not its template.
+                prefix += ('from functools import partial\n# Packet cost model ' + policy + '\n'
+                           + 'p800_packet_config = partial(p800_fixed_config, _f06_packet_budget=' + str(budget) + ')\n')
+                decorator = 'p800_packet_config'
+            source = prefix + '# P800 model schedule policy: ' + identity + '\n' + source.replace(marker, '@'+decorator+'(')
         return source
 
     def codegen_body(kernel):

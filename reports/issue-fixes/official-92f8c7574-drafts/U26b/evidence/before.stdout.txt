@@ -1,0 +1,66 @@
+[
+  {
+    "n": 1063,
+    "pitch": 1088,
+    "mode": 2,
+    "dtype": "torch.bfloat16",
+    "error": "PassManager::run failed: loc(\"v\"(\"<run>/drafts/U26b/repro.py\":32:24)): 'tt.load' op failed to verify that mask type matches ptr type\nloc(\"<run>/drafts/U26b/repro.py\":17:0): Failures have been detected while processing an MLIR pass pipeline\n  note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`"
+  },
+  {
+    "n": 1063,
+    "pitch": 1088,
+    "mode": 1,
+    "dtype": "torch.bfloat16",
+    "bad": 0,
+    "first": 3185.0,
+    "expected": 3185.0
+  },
+  {
+    "n": 1063,
+    "pitch": 1088,
+    "mode": 2,
+    "dtype": "torch.float16",
+    "error": "PassManager::run failed: loc(\"v\"(\"<run>/drafts/U26b/repro.py\":32:24)): 'tt.load' op failed to verify that mask type matches ptr type\nloc(\"<run>/drafts/U26b/repro.py\":17:0): Failures have been detected while processing an MLIR pass pipeline\n  note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`"
+  },
+  {
+    "n": 1063,
+    "pitch": 1088,
+    "mode": 1,
+    "dtype": "torch.float16",
+    "bad": 0,
+    "first": 3185.0,
+    "expected": 3185.0
+  },
+  {
+    "n": 2048,
+    "pitch": 2048,
+    "mode": 2,
+    "dtype": "torch.bfloat16",
+    "error": "PassManager::run failed: loc(\"v\"(\"<run>/drafts/U26b/repro.py\":32:24)): 'tt.load' op failed to verify that mask type matches ptr type\nloc(\"<run>/drafts/U26b/repro.py\":17:0): Failures have been detected while processing an MLIR pass pipeline\n  note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`"
+  },
+  {
+    "n": 2048,
+    "pitch": 2048,
+    "mode": 1,
+    "dtype": "torch.bfloat16",
+    "bad": 0,
+    "first": 6140.0,
+    "expected": 6140.0
+  },
+  {
+    "n": 2048,
+    "pitch": 2048,
+    "mode": 2,
+    "dtype": "torch.float16",
+    "error": "PassManager::run failed: loc(\"v\"(\"<run>/drafts/U26b/repro.py\":32:24)): 'tt.load' op failed to verify that mask type matches ptr type\nloc(\"<run>/drafts/U26b/repro.py\":17:0): Failures have been detected while processing an MLIR pass pipeline\n  note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`"
+  },
+  {
+    "n": 2048,
+    "pitch": 2048,
+    "mode": 1,
+    "dtype": "torch.float16",
+    "bad": 0,
+    "first": 6140.0,
+    "expected": 6140.0
+  }
+]

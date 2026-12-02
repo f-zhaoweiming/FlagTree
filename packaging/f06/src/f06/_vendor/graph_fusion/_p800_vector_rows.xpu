@@ -84,12 +84,99 @@ static __device__ inline F exp_negative(F x) {
     p = __builtin_elementwise_fma(p, r, (F).693147181f);
     return select_lanes(tiny, (F)0.f, scale * __builtin_elementwise_fma(p, r, (F)1.f));
 }
-static __device__ inline F reciprocal_unit(F d) {
-    // d is in [1,2]. Three Newton steps cover FP32 precision.
+static __device__ inline F reciprocal_positive(F d) {
+    // A finite softmax denominator is between one and the row width. The seed scales
+    // by powers of two; three vector Newton steps recover FP32 precision.
     F y = (F)(0x7ef311c3u - (U)d);
     for (int j = 0; j < 3; ++j)
         y = __builtin_elementwise_fma(y, __builtin_elementwise_fma(-d, y, (F)1.f), y);
     return y;
+}
+
+// One core owns a row. Longer rows reuse the same private tile and use
+// their own disjoint output row for intermediate exponentials.
+static constexpr int row_tile = 256;
+
+static __device__ inline void load_scores(const _global_ptr_ float *source,
+                                          float *tile, int count) {
+    vstore_lm_float32x16(tile + ((count - 1) & ~15), (F)-__builtin_inff());
+    mfence_lm();
+    GM2LM(source, tile, count * sizeof(float));
+    mfence_lm();
+}
+
+static __device__ inline F scaled_exp(F x) {
+    // A common factor of 2^64 keeps subnormal probabilities alive on KL3.
+    int tiny = svlt_float32x16(87.f, -x);
+    F ex = exp_negative(select_lanes(tiny, x + 44.3614195558365f, x));
+    return select_lanes(tiny, ex, ex * 0x1p64f);
+}
+
+static __device__ inline F probability(F scaled) {
+    int subnormal = svlt_float32x16(-0x1p-62f, -scaled);
+    F biased = __builtin_elementwise_fma(scaled, (F)0x1p85f, (F)0x1p23f);
+    F packed = (F)((U)biased - 0x4b000000u);
+    return select_lanes(subnormal, packed, scaled * 0x1p-64f);
+}
+
+extern "C" __device__ void kl3_row_softmax_f32(const _global_ptr_ float *input,
+        _global_ptr_ float *output, int pid, int programs, int rows, int cols) {
+    __simd__ float tile[row_tile];
+    const bool streaming = cols > row_tile;
+    for (int64_t row = (int64_t)pid * core_num() + core_id(); row < rows;
+         row += programs * core_num()) {
+        const auto src = input + row * cols;
+        auto dst = output + row * cols;
+        F maxima = (F)-__builtin_inff();
+        for (int64_t col = 0; col < cols; col += row_tile) {
+            int n = cols - col < row_tile ? (int)(cols - col) : row_tile;
+            load_scores(src + col, tile, n);
+            for (int i = 0; i < n; i += 16)
+                maxima = vvmax_float32x16(maxima, vload_lm_float32x16(tile + i));
+        }
+        const float peak = vrmax_float32x16(maxima);
+        F sums = {}, correction = {};
+        for (int64_t col = 0; col < cols; col += row_tile) {
+            int n = cols - col < row_tile ? (int)(cols - col) : row_tile;
+            if (streaming)
+                load_scores(src + col, tile, n);
+            F partial = {};
+            for (int i = 0; i < n; i += 16) {
+                F ex = scaled_exp(vload_lm_float32x16(tile + i) - peak);
+                partial += ex;
+                vstore_lm_float32x16(tile + i, ex);
+            }
+            if (streaming) {
+                // Compensate across tiles so long rows retain small contributions.
+                F delta = partial - correction;
+                F next = sums + delta;
+                correction = (next - sums) - delta;
+                sums = next;
+                mfence_lm();
+                LM2GM(tile, dst + col, n * sizeof(float));
+                mfence();
+            } else {
+                sums = partial;
+            }
+        }
+#pragma clang loop unroll(full)
+        for (int distance = 8; distance > 0; distance /= 2)
+            sums += vsrlp_float32x16(distance * 32, sums);
+        const float inv = vextracti_f<0>(reciprocal_positive(sums * 0x1p-64f));
+        mfence_lm();
+        for (int64_t col = 0; col < cols; col += row_tile) {
+            int n = cols - col < row_tile ? (int)(cols - col) : row_tile;
+            if (streaming) {
+                GM2LM(dst + col, tile, n * sizeof(float));
+                mfence_lm();
+            }
+            for (int i = 0; i < n; i += 16)
+                vstore_lm_float32x16(tile + i, probability(vload_lm_float32x16(tile + i) * inv));
+            mfence_lm();
+            LM2GM(tile, dst + col, n * sizeof(float));
+            mfence();
+        }
+    }
 }
 static __device__ inline F activation(F x, int mode) {
     if (mode == 0)
@@ -100,7 +187,7 @@ static __device__ inline F activation(F x, int mode) {
     if (mode == 3)
         t = 1.5957691216057308f * __builtin_elementwise_fma(x, (.044715f * x) * x, x);
     F e = exp_negative(-vabs_float32x16(t));
-    F inv = reciprocal_unit(1.f + e);
+    F inv = reciprocal_positive(1.f + e);
     if (mode == 3) {
         F mag = __builtin_elementwise_fma((F)-2.f, e * inv, (F)1.f);
         F signed_mag = (F)((U)mag | ((U)t & 0x80000000u));

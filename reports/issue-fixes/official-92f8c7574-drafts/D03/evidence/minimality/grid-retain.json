@@ -1,0 +1,15 @@
+{
+  "id": "D03",
+  "phase": "grid-retain",
+  "exit": 1,
+  "physical_card": 7,
+  "script_sha256": "4807983e091ed18e5c592b904becd08a4f3c0efdb0eb7cddc4df61929f972286",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "2adc1e562af715a00074dddcd5e9bfec7058b3f32aa285b16968c00e078c6df2",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": null,
+  "stdout": "F                                                                        [100%]\n=================================== FAILURES ===================================\n________________ test_callable_grid_reuses_resolved_dimensions _________________\n../../test_jit.py:61: in test_callable_grid_reuses_resolved_dimensions\n    assert ref() is None\nE   AssertionError: assert <function test_callable_grid_reuses_resolved_dimensions.<locals>.<lambda> at 0x7a920799d990> is None\nE    +  where <function test_callable_grid_reuses_resolved_dimensions.<locals>.<lambda> at 0x7a920799d990> = <weakref at 0x7a922b546750; to 'function' at 0x7a920799d990 (<lambda>)>()\n=========================== short test summary info ============================\nFAILED ../../test_jit.py::test_callable_grid_reuses_resolved_dimensions - Ass...\n1 failed in 2.89s\n"
+}

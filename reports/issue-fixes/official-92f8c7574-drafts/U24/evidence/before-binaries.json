@@ -1,0 +1,14 @@
+[
+  {
+    "file": "BA3GSD52TRUD73BTFHBWV4N2UTYCWIYMXO7E27RGXK34HGPZA3AQ/silu.xpubin",
+    "sha256": "054faf4bea6d7c0c02de6ec13ab4b27d44734d6e2cf320211f385eac4a6d31b1",
+    "bytes": 6708,
+    "assembly_sha256": "f3561cba9c58fd61f025675d63fb554abd13be423881bab898f2745f7cec51c4"
+  },
+  {
+    "file": "N4OJOB6CMQXSXTTAE7T2PIC7KY7UV76ITZZGOJWJJADPUEFRWKKQ/silu.xpubin",
+    "sha256": "1e2786cc0fde94574604fd83a32b1cfdffd30ae5c811a79af03283b825763f2f",
+    "bytes": 2048,
+    "assembly_sha256": "6f92fabea4f62e0387d621ee45c9b698ff63a8132511639e87dee83f8e54cb71"
+  }
+]

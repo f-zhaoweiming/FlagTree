@@ -116,16 +116,22 @@ template<class Input=RoundedInput, class T> static __device__ inline Moments mom
     return {fold(Input::add(s0, s1)), fold(Input::add(q0, q1))};
 }
 
-template<class T, bool Affine>
+template<class T, bool Affine, bool RoundProduct = false>
 static __device__ inline Pair normalized_pair(const T *tile, const _shared_ptr_ T *weight,
         const _shared_ptr_ T *shift, float mean, float inv) {
+    #pragma clang fp contract(off)
     Pair x = read_pair(tile);
     x.lo = svmul_float32x16(inv, svadd_float32x16(-mean, x.lo));
     x.hi = svmul_float32x16(inv, svadd_float32x16(-mean, x.hi));
     if (Affine) {
         Pair gamma = read_shared(weight), beta = read_shared(shift);
-        x.lo = __builtin_elementwise_fma(x.lo, gamma.lo, beta.lo);
-        x.hi = __builtin_elementwise_fma(x.hi, gamma.hi, beta.hi);
+        if (RoundProduct) {
+            x.lo = vvadd_float32x16(x.lo * gamma.lo, beta.lo);
+            x.hi = vvadd_float32x16(x.hi * gamma.hi, beta.hi);
+        } else {
+            x.lo = __builtin_elementwise_fma(x.lo, gamma.lo, beta.lo);
+            x.hi = __builtin_elementwise_fma(x.hi, gamma.hi, beta.hi);
+        }
     }
     return x;
 }
@@ -206,10 +212,18 @@ static __device__ inline void store_ordered(int16_t *dst, Pair v) {
 }
 // Normalize an FP32 accumulator and narrow it at the output store. The
 // narrow write advances half as far as the completed FP32 input read.
-template<class T, bool Affine, class IO>
+template<class T, bool Affine, bool ModelFp32Affine = false, class IO>
 static __device__ inline void normalize_output(T *tile, _global_ptr_ IO *out,
         const _shared_ptr_ T *w, const _shared_ptr_ T *shift, int count, float mean, float inv) {
-    if (sizeof(T) == sizeof(IO)) {
+    if (ModelFp32Affine) {
+        // KL3's dense FP32 LayerNorm rounds the product separately in lanes 32..63.
+        // The model matcher admits only whole 64-column groups.
+        for (int i = 0; i < count; i += 64) {
+            write_pair(tile + i, normalized_pair<T, true>(tile + i, w + i, shift + i, mean, inv));
+            write_pair(tile + i + 32, normalized_pair<T, true, true>(
+                tile + i + 32, w + i + 32, shift + i + 32, mean, inv));
+        }
+    } else if (sizeof(T) == sizeof(IO)) {
         #pragma clang loop unroll_count(2)
         for (int i = 0; i < count; i += 32)
             write_pair(tile + i, normalized_pair<T, Affine>(tile + i, w + i, shift + i, mean, inv));
@@ -684,7 +698,8 @@ static __device__ inline void model_residual_norm(const _global_ptr_ IO *a,
         float mean=sum/n,second=squares/n;
         float inv=1.f/__builtin_sqrtf((second-mean*mean)+eps);
         mfence_lm();
-        normalize_output<float,Affine>(tile,out+base,w,s,n,mean,inv);
+        normalize_output<float, Affine, Affine && sizeof(IO) == sizeof(float)>(
+            tile, out + base, w, s, n, mean, inv);
     }
 }
 

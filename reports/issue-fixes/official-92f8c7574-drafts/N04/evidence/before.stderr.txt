@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<env>/lib/python3.10/site-packages/xpytorch_import_hook.py", line 78, in _custom_import
+    import torch_xmlir
+  File "<env>/lib/python3.10/site-packages/xpytorch_import_hook.py", line 132, in _custom_import
+    module = builtins.__origin__import__(
+  File "<env>/lib/python3.10/site-packages/torch_xmlir/__init__.py", line 26, in <module>
+    from . import op_deregister_C
+  File "<env>/lib/python3.10/site-packages/xpytorch_import_hook.py", line 132, in _custom_import
+    module = builtins.__origin__import__(
+ImportError: libtorch_python.so: cannot open shared object file: No such file or directory
+WARNING: import hook error: libtorch_python.so: cannot open shared object file: No such file or directory
+XCCL <env>/lib/python3.10/site-packages/torch_xmlir/xccl//so/libbkcl.so loaded

@@ -1,0 +1,28 @@
+{
+  "昇腾": {
+    "api_md": 3243,
+    "source_version": "v9.2.0",
+    "report_table_sum": 3243,
+    "hardware_test": "skipped_by_user"
+  },
+  "寒武纪": {
+    "sdk": "2.9.0",
+    "pdf_count": 145,
+    "missing_pdf_names_in_md": [],
+    "archive_sha256": "65052fa0a4ec01d0c6fda23fa056a5e27077f5695a502948190e3b6c220641a1"
+  },
+  "壁仞": {
+    "nested_archives": 7,
+    "pdf_count": 83,
+    "distinct_pdf_sha256": 67,
+    "missing_pdf_names_in_md": [],
+    "archive_sha256": "61f082631b220f076442f421407e867baa783b77e93965216e030fb1ac84597e"
+  },
+  "昆仑芯": {
+    "xtdk_numbered": 807,
+    "xtdk_missing_number_name_at_cited_page": [],
+    "xre_section_4_1": 23,
+    "xdnn_numbered": 25,
+    "xtdk_source_sha256": "782aa18705a8e116a7f5fde6a2c5a42796bfdd5d6aeeaf9a06dc08156597935b"
+  }
+}

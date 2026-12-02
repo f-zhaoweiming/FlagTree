@@ -1,0 +1,24 @@
+[
+  {
+    "length": 12,
+    "name_max": 255,
+    "binary_bytes": 964,
+    "entry": "short_kernel",
+    "original_name": null,
+    "mismatches": 0
+  },
+  {
+    "length": 228,
+    "name_max": 255,
+    "errno": null,
+    "error": "Command failed (1): ['<run>/rt/triton/backends/xpu/xpu3/bin/xpu3-elfconv-triton', '/tmp/tmpm00r01yv/kernel.o', '/tmp/tmpm00r01yv/kernel.bin', '<run>/rt/triton/backends/xpu/xpu3/bin']\nstdout: b''\nstderr: b\"<run>/rt/triton/backends/xpu/xpu3/bin/llvm-objcopy: error: '/tmp/tmpm00r01yv/kernel.o': File name too long\\n\"",
+    "trace": "Traceback (most recent call last):\n  File \"<run>/drafts/M09/repro.py\", line 36, in probe\n    kernel = triton.compile(ASTSource(getattr(module, name), {\"x\": \"*fp32\", \"y\": \"*fp32\"}),\n  File \"<run>/rt/triton/compiler/compiler.py\", line 468, in compile\n    module = run_stage(ext, compile_ir, module)\n  File \"<run>/rt/triton/compiler/compiler.py\", line 349, in run_stage\n    next_module = compile_ir(module, metadata)\n  File \"<run>/rt/triton/backends/xpu/compiler.py\", line 915, in <lambda>\n    stages[\"xpubin\"] = lambda src, metadata: self.make_xpubin(src, metadata, options)\n  File \"<run>/rt/triton/backends/xpu/compiler.py\", line 875, in make_xpubin\n    out_bytes = run_cmd(cmd, env=llvm19_toolchain.llvm19_env(\"xpu\"))\n  File \"<run>/rt/triton/backends/xpu/compiler.py\", line 37, in run_cmd\n    raise RuntimeError(\nRuntimeError: Command failed (1): ['<run>/rt/triton/backends/xpu/xpu3/bin/xpu3-elfconv-triton', '/tmp/tmpm00r01yv/kernel.o', '/tmp/tmpm00r01yv/kernel.bin', '<run>/rt/triton/backends/xpu/xpu3/bin']\nstdout: b''\nstderr: b\"<run>/rt/triton/backends/xpu/xpu3/bin/llvm-objcopy: error: '/tmp/tmpm00r01yv/kernel.o': File name too long\\n\"\n"
+  },
+  {
+    "length": 287,
+    "name_max": 255,
+    "errno": 36,
+    "error": "[Errno 36] File name too long: '<run>/drafts/runs/M09/before/cache/T4HY34BD2F76KNC62CKQ4KFXDPV3ZGBNW4B3DEHIXVTEL7Y6R5LA/tmp.pid_1274079_9c21ccf7-01cb-4926-8493-387c56568367/kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.asm'",
+    "trace": "Traceback (most recent call last):\n  File \"<run>/drafts/M09/repro.py\", line 36, in probe\n    kernel = triton.compile(ASTSource(getattr(module, name), {\"x\": \"*fp32\", \"y\": \"*fp32\"}),\n  File \"<run>/rt/triton/compiler/compiler.py\", line 435, in compile\n    cur_module = run_stage(ext, compile_ir, cur_module)\n  File \"<run>/rt/triton/compiler/compiler.py\", line 349, in run_stage\n    next_module = compile_ir(module, metadata)\n  File \"<run>/rt/triton/backends/xpu/compiler.py\", line 914, in <lambda>\n    stages[\"elf\"] = lambda src, metadata: self.make_elf(src, metadata, options)\n  File \"<run>/rt/triton/backends/xpu/compiler.py\", line 843, in make_elf\n    fn_cache_manager.put(ret_asm, f\"{metadata['name']}.asm\")\n  File \"<run>/rt/triton/runtime/cache.py\", line 116, in put\n    with open(temp_path, mode) as f:\nOSError: [Errno 36] File name too long: '<run>/drafts/runs/M09/before/cache/T4HY34BD2F76KNC62CKQ4KFXDPV3ZGBNW4B3DEHIXVTEL7Y6R5LA/tmp.pid_1274079_9c21ccf7-01cb-4926-8493-387c56568367/kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.asm'\n"
+  }
+]

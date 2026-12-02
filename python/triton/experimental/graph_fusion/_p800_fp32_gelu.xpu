@@ -1,0 +1,123 @@
+#include "xpu/kernel/xtdk.h"
+#include "xpu/kernel/xtdk_simd.h"
+
+using Vec = float32x16_t;
+
+static __device__ inline Vec select_lanes(int mask, Vec yes, Vec no) {
+    return (Vec)svor_int32x16_mh(0, (int32x16_t)yes, (int32x16_t)no, mask);
+}
+
+static __device__ inline Vec coefficient(int tail, float inner_value, float outer_value) {
+    return select_lanes(tail, (Vec)outer_value, (Vec)inner_value);
+}
+
+static __device__ inline Vec normalize(Vec x, float *data, float *scratch, int valid) {
+    // Recover the rounding of division by the FP32 encoding of sqrt(2).
+    const float divisor = 1.4142135381698608f;
+    const float reciprocal = 0.7071067690849304f;
+    Vec q = svmul_float32x16(reciprocal, x);
+    Vec residual = svmac_float32x16(-divisor, q, x);
+    Vec z = svmac_float32x16(reciprocal, residual, q);
+    Vec mag = vabs_float32x16(x);
+    int exceptional = (vvlt_float32x16(mag, (Vec)0x1p-100f) |
+                       svlt_float32x16(0x1p100f, mag) | ~vveq_float32x16(x, x)) & 0xffff;
+    if (exceptional) {
+        vstore_lm_float32x16(scratch, z);
+        mfence_lm();
+        for (int i = 0; i < valid; ++i) {
+            if ((exceptional >> i) & 1) {
+                float value;
+                asm volatile("div.f.rn %0, %1, %2" : "=r"(value) : "r"(data[i]), "r"(divisor));
+                scratch[i] = value;
+            }
+        }
+        mfence_lm();
+        z = vload_lm_float32x16(scratch);
+    }
+    return z;
+}
+
+static __device__ inline void apply_gelu(float *data, float *scratch, int valid, float ln2) {
+    Vec x = vload_lm_float32x16(data);
+    Vec z = normalize(x, data, scratch, valid);
+    Vec magnitude = vabs_float32x16(z);
+    int tail = svlt_float32x16(1.002959966659546f, magnitude);
+    Vec t = select_lanes(tail, magnitude, z * z);
+    Vec p = coefficient(tail, 8.48349446e-5f, 1.6425845e-5f);
+    p = vvmac_float32x16(p, t, coefficient(tail, -8.21309164e-4f, -4.6802105e-4f));
+    p = vvmac_float32x16(p, t, coefficient(tail,  5.21348882e-3f,  5.2647642e-3f));
+    p = vvmac_float32x16(p, t, coefficient(tail, -2.68687736e-2f, -3.4303077e-2f));
+    p = vvmac_float32x16(p, t, coefficient(tail,  1.12840049e-1f,  1.532937e-1f));
+    p = vvmac_float32x16(p, t, coefficient(tail, -3.76126647e-1f,  9.1631305e-1f));
+    p = vvmac_float32x16(p, t, coefficient(tail,  1.28379151e-1f,  6.2829983e-1f));
+    Vec base = select_lanes(tail, svmul_float32x16(-1.0f, magnitude), z);
+    Vec erf = vvmac_float32x16(p, base, base);
+
+    // Use the same native exponent and rounding as the FP32 reference on tail lanes.
+    vstore_lm_float32x16(scratch, erf);
+    mfence_lm();
+    for (int i = 0; i < valid; ++i) {
+        if ((tail >> i) & 1) {
+            float scaled, exp_value;
+            asm volatile("mul.f.rn %0, %1, %2" : "=r"(scaled) : "r"(ln2), "r"(scratch[i]));
+            asm volatile("exp.f.rn %0, %1" : "=r"(exp_value) : "r"(scaled));
+            scratch[i] = exp_value;
+        }
+    }
+    mfence_lm();
+    Vec values = vload_lm_float32x16(scratch);
+    Vec difference = svsub_float32x16(1.0f, values);
+    Vec signed_difference = (Vec)((uint32x16_t)difference | ((uint32x16_t)x & (uint32x16_t)0x80000000u));
+    erf = select_lanes(tail, signed_difference, values);
+    vstore_lm_float32x16(data, svmul_float32x16(0.5f, x) * svadd_float32x16(1.0f, erf));
+}
+
+static __device__ inline void process_tile(const _global_ptr_ float *x, _global_ptr_ float *y,
+                                           int count, float *data, float *scratch, float ln2) {
+    GM2LM(x, data, count * sizeof(float));
+    mfence();
+    for (int i = count; i < ((count + 15) & ~15); ++i)
+        data[i] = 0.0f;
+    mfence_lm();
+    for (int i = 0; i < count; i += 16)
+        apply_gelu(data + i, scratch, count - i < 16 ? count - i : 16, ln2);
+    mfence();
+    LM2GM(data, y, count * sizeof(float));
+    mfence();
+}
+
+extern "C" __device__ void kl3_fp32_exact_gelu(const _global_ptr_ float *x, _global_ptr_ float *y,
+                                               int pid, int programs, int size) {
+    constexpr int tile = 256;
+    __local__ float data[tile] __attribute__((aligned(64)));
+    __local__ float scratch[16] __attribute__((aligned(64)));
+    int cores = core_num();
+    int tiles = 1 + (size - 1) / tile;
+    float ln2;
+    asm volatile("log.f.rn %0, %1" : "=r"(ln2) : "r"(2.0f));
+    for (int block = pid * cores + core_id(); block < tiles; block += programs * cores) {
+        int first = block * tile;
+        int count = size - first < tile ? size - first : tile;
+        process_tile(x + first, y + first, count, data, scratch, ln2);
+    }
+}
+
+// Read only the valid columns in each physical row. The output is packed, so
+// an intervening gate, a sliced suffix or alignment padding is never copied.
+extern "C" __device__ void kl3_fp32_exact_gelu_rows(const _global_ptr_ float *x, _global_ptr_ float *y,
+                                                    int pid, int programs, int rows, int width, int pitch) {
+    constexpr int tile = 256;
+    __local__ float data[tile] __attribute__((aligned(64)));
+    __local__ float scratch[16] __attribute__((aligned(64)));
+    const int cores = core_num();
+    const int tiles_per_row = 1 + (width - 1) / tile;
+    const int num_tiles = rows * tiles_per_row;
+    float ln2;
+    asm volatile("log.f.rn %0, %1" : "=r"(ln2) : "r"(2.0f));
+    for (unsigned block = pid * cores + core_id(); block < static_cast<unsigned>(num_tiles); block += programs * cores) {
+        int row = static_cast<int>(block) / tiles_per_row;
+        int column = (static_cast<int>(block) % tiles_per_row) * tile;
+        int count = width - column < tile ? width - column : tile;
+        process_tile(x + row * pitch + column, y + row * width + column, count, data, scratch, ln2);
+    }
+}

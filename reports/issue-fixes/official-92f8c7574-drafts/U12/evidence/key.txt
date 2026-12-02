@@ -1,0 +1,2 @@
+llc.txt:5  subprocess.CalledProcessError: Command '['<run>/rt-ir/triton/backends/xpu/llvm19/bin/llc', '/tmp/tmpn34ttgfa/kernel.ll', '--mtriple=xpu86-baidu-none-gnu', '--mcpu=xpu86', '-O2', '--xpu-ensure-ieee754-semantic', '-filetype=asm', '-o', '/tmp/tmpn34ttgfa/kernel.s']' returned non-zero exit status 1.
+llc.txt:24  unable to get target for 'xpu86-baidu-none-gnu', see --version and --triple.

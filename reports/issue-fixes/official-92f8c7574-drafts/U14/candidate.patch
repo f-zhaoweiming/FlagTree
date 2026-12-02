@@ -1,0 +1,52 @@
+--- a/third_party/xpu/lib/Dialect/TritonXPU/Transforms/TLEDtypeConvert.cpp
++++ b/third_party/xpu/lib/Dialect/TritonXPU/Transforms/TLEDtypeConvert.cpp
+@@ -223,13 +223,47 @@
+     // the seeded ones: two stores can share a promoted subexpression.
+     m.walk([&](triton::StoreOp storeOp) {
+       Type regElemTy = getElementTypeOrSelf(storeOp.getValue().getType());
+-      if (regElemTy.isF32())
++      if (regElemTy.isF32()) {
+         retypeBoundary(storeOp, regElemTy);
++        // Preserve a non-local BF16 store boundary when its producer was
++        // promoted through a shared LM-store tree.
++        auto ptrTy = dyn_cast<triton::PointerType>(
++            getElementTypeOrSelf(storeOp.getPtr().getType()));
++        if (ptrTy && ptrTy.getPointeeType().isBF16()) {
++          OpBuilder b(storeOp);
++          Type ty = storeOp.getValue().getType();
++          if (auto tensorTy = dyn_cast<RankedTensorType>(ty))
++            ty = RankedTensorType::get(tensorTy.getShape(), b.getBF16Type(),
++                                       tensorTy.getEncoding());
++          else
++            ty = b.getBF16Type();
++          auto narrow = b.create<arith::TruncFOp>(storeOp.getLoc(), ty,
++                                                 storeOp.getValue());
++          storeOp->setOperand(1, narrow.getResult());
++        }
++      }
+     });
+     m.walk([&](triton::LoadOp loadOp) {
+       Type regElemTy = getElementTypeOrSelf(loadOp.getResult().getType());
+-      if (regElemTy.isF32())
++      if (regElemTy.isF32()) {
+         retypeBoundary(loadOp, regElemTy);
++        auto ptrTy = dyn_cast<triton::PointerType>(
++            getElementTypeOrSelf(loadOp.getPtr().getType()));
++        if (ptrTy && ptrTy.getPointeeType().isBF16()) {
++          // Ordinary BF16 memory stays BF16; extend at its value boundary.
++          Type promotedTy = loadOp.getResult().getType();
++          OpBuilder b(loadOp);
++          Type memoryTy = b.getBF16Type();
++          if (auto tensorTy = dyn_cast<RankedTensorType>(promotedTy))
++            memoryTy = RankedTensorType::get(tensorTy.getShape(),
++                b.getBF16Type(), tensorTy.getEncoding());
++          loadOp.getResult().setType(memoryTy);
++          b.setInsertionPointAfter(loadOp);
++          auto ext = b.create<arith::ExtFOp>(loadOp.getLoc(), promotedTy,
++                                            loadOp.getResult());
++          loadOp.getResult().replaceAllUsesExcept(ext.getResult(), ext);
++        }
++      }
+     });
+ 
+     // The extf/truncf that used to do the conversion are degenerate now.

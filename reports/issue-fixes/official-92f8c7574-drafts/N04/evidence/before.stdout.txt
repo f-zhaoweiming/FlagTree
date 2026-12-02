@@ -1,0 +1,252 @@
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+___________________ test_raw_vector_add_matches_torch[1024] ____________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:73: in test_raw_vector_add_matches_torch
+    vec_add_raw_kernel[(1, )](x, y, out, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+___________________ test_raw_vector_add_matches_torch[1000] ____________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:73: in test_raw_vector_add_matches_torch
+    vec_add_raw_kernel[(1, )](x, y, out, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+____________________ test_raw_vector_add_matches_torch[64] _____________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:73: in test_raw_vector_add_matches_torch
+    vec_add_raw_kernel[(1, )](x, y, out, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+____________________ test_raw_vector_add_matches_torch[257] ____________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:73: in test_raw_vector_add_matches_torch
+    vec_add_raw_kernel[(1, )](x, y, out, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+___________________ test_raw_vector_add_matches_triton[1024] ___________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:88: in test_raw_vector_add_matches_triton
+    vec_add_raw_kernel[(1, )](x, y, out_raw, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+___________________ test_raw_vector_add_matches_triton[1000] ___________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:88: in test_raw_vector_add_matches_triton
+    vec_add_raw_kernel[(1, )](x, y, out_raw, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+____________________ test_raw_vector_add_matches_triton[64] ____________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:88: in test_raw_vector_add_matches_triton
+    vec_add_raw_kernel[(1, )](x, y, out_raw, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+___________________ test_raw_vector_add_matches_triton[257] ____________________
+../../../../rt/triton/backends/xpu/compiler.py:818: in make_elf
+    ir_text = merge_raw_payloads(ir_text, metadata, "xpu", opt.arch)
+merge.py:174: in merge.merge_raw_payloads
+    ???
+llvm19_toolchain.py:789: in llvm19_toolchain.link_modules
+    ???
+llvm19_toolchain.py:497: in llvm19_toolchain.get_llvm19_tool
+    ???
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+
+The above exception was the direct cause of the following exception:
+../../../N04/repro.py:88: in test_raw_vector_add_matches_triton
+    vec_add_raw_kernel[(1, )](x, y, out_raw, n)
+../../../../rt/triton/runtime/jit.py:860: in launch
+    kernel = self.run(grid=grid, warmup=False, *args)
+../../../../rt/triton/runtime/jit.py:752: in run
+    kernel = self._do_compile(key, signature, device, constexprs, options, attrs, warmup)
+../../../../rt/triton/runtime/jit.py:979: in _do_compile
+    kernel = self.compile(src, target=target, options=options.__dict__)
+../../../../rt/triton/compiler/compiler.py:435: in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+../../../../rt/triton/compiler/compiler.py:349: in run_stage
+    next_module = compile_ir(module, metadata)
+../../../../rt/triton/backends/xpu/compiler.py:914: in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+../../../../rt/triton/backends/xpu/compiler.py:821: in make_elf
+    raise RuntimeError(f"{e}\n  tle.raw payload kernels need the LLVM 19 `llvm-link`, which "
+E   RuntimeError: LLVM 19 llvm-link missing: <run>/rt/triton/backends/xpu/llvm19/bin/llvm-link
+E     tle.raw payload kernels need the LLVM 19 `llvm-link`, which this toolchain package does not ship.
+=========================== short test summary info ============================
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_torch[1024] - Runti...
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_torch[1000] - Runti...
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_torch[64] - Runtime...
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_torch[257] - Runtim...
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_triton[1024] - Runt...
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_triton[1000] - Runt...
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_triton[64] - Runtim...
+FAILED ../../../N04/repro.py::test_raw_vector_add_matches_triton[257] - Runti...
+8 failed in 1.43s

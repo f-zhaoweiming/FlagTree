@@ -1,0 +1,34 @@
+[
+  {
+    "public_exp2": true,
+    "max_abs": 4.76837158203125e-07,
+    "time": {
+      "device_us": 15577.407836914062,
+      "wall_us": 15607.92
+    }
+  },
+  {
+    "public_exp2": false,
+    "max_abs": 0.0,
+    "time": {
+      "device_us": 149.87599849700928,
+      "wall_us": 173.067
+    }
+  },
+  {
+    "public_exp2": false,
+    "max_abs": 0.0,
+    "time": {
+      "device_us": 146.97900414466858,
+      "wall_us": 169.628
+    }
+  },
+  {
+    "public_exp2": true,
+    "max_abs": 4.76837158203125e-07,
+    "time": {
+      "device_us": 15576.152801513672,
+      "wall_us": 15606.75
+    }
+  }
+]

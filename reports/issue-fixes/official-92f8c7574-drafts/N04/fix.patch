@@ -1,0 +1,25 @@
+--- a/python/setup_tools/utils/xpu.py
++++ b/python/setup_tools/utils/xpu.py
+@@ -732,6 +732,8 @@
+     driver_c = Path(backend.backend_dir) / "driver.c"
+     if driver_c.exists():
+         files.append("driver.c")
++    if (Path(backend.backend_dir) / "llvm19/bin/llvm-link").is_file():
++        files.append("llvm19/bin/llvm-link")
+     xpu3_dir = Path(backend.backend_dir) / "xpu3"
+     if xpu3_dir.is_dir():
+         files.extend(str(path.relative_to(backend.backend_dir)) for path in xpu3_dir.rglob("*") if path.is_file())
+@@ -1038,9 +1040,10 @@
+                "llvm-objdump", "xpu-elfconv", "xpu2-elfconv", "xpu3-elfconv", "xpu4-elfconv", "xpu5-elfconv", "xpu-xxd",
+                "xpu-crt.xpu", "xpu3-crt.xpu", "xpu4-crt.xpu", "xpu-kernel.t"), condition=is_xpu,
+         copy_src_path=f"{_llvm19_pkg}/bin", copy_dst_path="third_party/xpu/backend/llvm19/bin")
+-    # `opt` (read-in) and `llvm-link` (tle.raw merge) are not in the desensitized
+-    # package: the read-in degrades when `opt` is absent (see compiler.py) and
+-    # tle.raw payload kernels fail loudly without `llvm-link`.
++    # Ship the linker from this toolchain when the SDK provides it.
++    cache.store(files=("llvm-link",),
++                condition=is_xpu and os.path.isfile(os.path.join(_llvm19_pkg, "bin", "llvm-link")),
++                copy_src_path=f"{_llvm19_pkg}/bin", copy_dst_path="third_party/xpu/backend/llvm19/bin")
+     cache.store(
+         # clang's resource dir for the LLVM 19 side (the tools above read it
+         # through `$ORIGIN/../lib/clang/19`).

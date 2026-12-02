@@ -10,6 +10,14 @@ import torch.nn.functional as F
 from torch import fx
 
 
+def from_transformer_module(node, *qualified_names):
+    for _, owner in node.meta.get('nn_module_stack', {}).values():
+        name = owner if isinstance(owner, str) else f'{owner.__module__}.{owner.__qualname__}'
+        if name in qualified_names:
+            return True
+    return False
+
+
 def module_path(node):
     stack=list(node.meta.get('nn_module_stack',{}).values())
     if not stack:return ''

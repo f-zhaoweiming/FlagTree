@@ -1,0 +1,14 @@
+[
+  {
+    "affine": false,
+    "max_mean_error": 3.075599670410156e-05,
+    "bad": 0,
+    "max_abs": 1.2440719006079348e-06
+  },
+  {
+    "affine": true,
+    "max_mean_error": 3.075599670410156e-05,
+    "bad": 0,
+    "max_abs": 2.1498329394464832e-07
+  }
+]

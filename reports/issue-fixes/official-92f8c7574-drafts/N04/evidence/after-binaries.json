@@ -1,0 +1,38 @@
+[
+  {
+    "file": "FWWUB4U37HJ4FCZEHCF72DWDC2JPYP76HO7ZMDKTE2ETTIGVQUZA/vec_add_triton_kernel.xpubin",
+    "sha256": "2c0f7e7d300a044bceacdef5df8033be9b644eb6af4927a37676b95501da5f38",
+    "bytes": 1076,
+    "assembly_sha256": "4237b60c8d349de936392cce187b4ce52802ec3ea021aa628c0e328a08f0aa7b"
+  },
+  {
+    "file": "GDFJF5ITHFL52NAMX26CBE6O4QFNK57QAR3JTCBC4ODJYAMN3J7A/vec_add_raw_kernel.xpubin",
+    "sha256": "dcc84156dcd8b6bb37a20437a8ff01cf456da240518774956f89d0c3f47eab88",
+    "bytes": 1184,
+    "assembly_sha256": "dd30e5835fb09c75d6337a57588070fb0777039d6e7ac69e8780ae072cbdf485"
+  },
+  {
+    "file": "JD6VGT52DLDRDIUV6QR6IOMXPTQBZWPNQLLDZ3P5LNERP5P3HNHQ/vec_add_triton_kernel.xpubin",
+    "sha256": "2c0f7e7d300a044bceacdef5df8033be9b644eb6af4927a37676b95501da5f38",
+    "bytes": 1076,
+    "assembly_sha256": "4237b60c8d349de936392cce187b4ce52802ec3ea021aa628c0e328a08f0aa7b"
+  },
+  {
+    "file": "MCVPT3CNXX5PECKIVDS3A7OE6GPYDNVF7PAOCWJJIIIK7DYHCKOQ/vec_add_triton_kernel.xpubin",
+    "sha256": "2c0f7e7d300a044bceacdef5df8033be9b644eb6af4927a37676b95501da5f38",
+    "bytes": 1076,
+    "assembly_sha256": "4237b60c8d349de936392cce187b4ce52802ec3ea021aa628c0e328a08f0aa7b"
+  },
+  {
+    "file": "MZSHP4XDVSRFIMWEB3QBJNPA7PUJRHZAZCLNAISPMOZRA7QTW22Q/vec_add_triton_kernel.xpubin",
+    "sha256": "2c0f7e7d300a044bceacdef5df8033be9b644eb6af4927a37676b95501da5f38",
+    "bytes": 1076,
+    "assembly_sha256": "4237b60c8d349de936392cce187b4ce52802ec3ea021aa628c0e328a08f0aa7b"
+  },
+  {
+    "file": "YVGK4SR2423C2YH6FQBHIKTYL4U5BRKRADVKGJWVJTBDEFS7FGLQ/vec_add_raw_kernel.xpubin",
+    "sha256": "dcc84156dcd8b6bb37a20437a8ff01cf456da240518774956f89d0c3f47eab88",
+    "bytes": 1184,
+    "assembly_sha256": "dd30e5835fb09c75d6337a57588070fb0777039d6e7ac69e8780ae072cbdf485"
+  }
+]

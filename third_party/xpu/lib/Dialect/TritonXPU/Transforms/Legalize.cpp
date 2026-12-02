@@ -2,6 +2,7 @@
 // TODO[dyq]: Pass Description
 //===----------------------------------------------------------------------===//
 
+#include "PredicateDMALayout.h"
 #include "mlir/Dialect/Arith/IR/Arith.h"
 #include "mlir/IR/BuiltinOps.h"
 #include "mlir/IR/Dominance.h"
@@ -1772,29 +1773,8 @@ struct TritonXPULegalizePass
       }
     });
 
-    // Predicate DMA packs selected GM elements into a dense logical LM view.
-    // The GM pointer stride must not survive as the consumer's LM stride:
-    // it would gather twice (or broadcast one lane over distinct other values).
-    // Establish the contract before vectorization, allocation and unrolling.
-    m.walk([&](triton::xpu::GM2LMOp gm2lmOp) {
-      auto len = gm2lmOp.getLen();
-      if (!len || !getElementTypeOrSelf(len.getType()).isInteger(1))
-        return;
-      OpBuilder builder(gm2lmOp);
-      gm2lmOp->setAttr("fixedStride", builder.getSI32IntegerAttr(1));
-      gm2lmOp->setAttr("offsetState", builder.getSI32IntegerAttr(
-          static_cast<int32_t>(OffsetState::Unknown)));
-      gm2lmOp->setAttr("SVOpt", builder.getBoolAttr(false));
-      for (Operation *user : gm2lmOp->getUsers()) {
-        if (auto loadOp = dyn_cast<triton::xpu::LoadOp>(user)) {
-          if (loadOp.getPtr() != gm2lmOp.getResult())
-            continue;
-          loadOp->setAttr("stride", builder.getSI32IntegerAttr(1));
-          loadOp->setAttr("isDiscrete", builder.getBoolAttr(false));
-          loadOp->setAttr("SVOpt", builder.getBoolAttr(false));
-        }
-      }
-    });
+    // Legalization can also run with offset analysis disabled.
+    m.walk([](GM2LMOp transfer) { applyDensePredicateLayout(transfer); });
 
     // GM2LM Cache
     SmallVector<SetVector<Operation *>> lmCacheChains;

@@ -1,0 +1,118 @@
+// -----// IR Dump Before ConvertTritonXPUToLLVM (convert-triton-xpu-to-llvm) ('builtin.module' operation) //----- //
+#loc = loc("<run>/cases/U13/regression.py":10:0)
+#loc1 = loc(unknown)
+#shared = #ttg.swizzled_shared<{vec = 1, perPhase = 1, maxPhase = 1, order = [1, 0], CGALayout = [[1, 1], [1, 1], [1, 0]]}>
+#smem = #ttg.shared_memory
+#loc7 = loc("source"(#loc))
+#loc8 = loc("destination"(#loc))
+module attributes {triton_xpu.target = "xpu:3", "ttg.num-ctas" = 1 : i32, "ttg.num-warps" = 1 : i32, ttg.shared = 256 : i32, "ttg.threads-per-warp" = 64 : i32} {
+  tt.func public @_copy_tile(%source: !tt.ptr<bf16> {tt.divisibility = 16 : i32} loc("source"(#loc)), %destination: !tt.ptr<bf16> {tt.divisibility = 16 : i32} loc("destination"(#loc)), %arg2: i32 loc("<run>/cases/U13/regression.py":10:0), %arg3: i32 loc("<run>/cases/U13/regression.py":10:0), %arg4: i32 loc("<run>/cases/U13/regression.py":10:0)) attributes {noinline = false} {
+    %c1_i64 = arith.constant 1 : i64 loc(#loc1)
+    %c144_i64 = arith.constant 144 : i64 loc(#loc1)
+    %c144_i32 = arith.constant 144 : i32 loc(#loc1)
+    %c16_i32 = arith.constant 16 : i32 loc(#loc1)
+    %c160_i32 = arith.constant 160 : i32 loc(#loc1)
+    %c160_i64 = arith.constant 160 : i64 loc(#loc1)
+    %c8_i32 = arith.constant 8 : i32 loc(#loc1)
+    %c1_i32 = arith.constant 1 : i32 loc(#loc1)
+    %0 = triton_xpu.get_cluster_id : i32 loc(#loc1)
+    %1 = triton_xpu.get_num_cluster : i32 loc(#loc1)
+    %2 = arith.muli %arg2, %arg3 : i32 loc(#loc1)
+    %3 = arith.muli %2, %arg4 : i32 loc(#loc1)
+    %4 = arith.index_cast %0 : i32 to index loc(#loc1)
+    %5 = arith.index_cast %3 : i32 to index loc(#loc1)
+    %6 = arith.index_cast %1 : i32 to index loc(#loc1)
+    cf.br ^bb1(%4 : index) loc(#loc1)
+  ^bb1(%7: index loc(unknown)):  // 2 preds: ^bb0, ^bb2
+    %8 = arith.cmpi slt, %7, %5 : index loc(#loc1)
+    cf.cond_br %8, ^bb2, ^bb3 loc(#loc1)
+  ^bb2:  // pred: ^bb1
+    %9 = arith.index_cast %7 : index to i32 loc(#loc1)
+    %10 = arith.divsi %9, %arg4 : i32 loc(#loc1)
+    %11 = arith.divsi %10, %arg3 : i32 loc(#loc1)
+    %src = tt.make_tensor_descriptor %source, [%c16_i32, %c144_i32], [%c144_i64, %c1_i64] : <bf16>, <tensor<1x128xbf16>> loc(#loc9)
+    %dst = tt.make_tensor_descriptor %destination, [%c16_i32, %c160_i32], [%c160_i64, %c1_i64] : <bf16>, <tensor<1x128xbf16>> loc(#loc10)
+    %row = ttg.local_alloc {allocation.offset = 0 : i32} : () -> !ttg.memdesc<1x128xbf16, #shared, #smem, mutable> loc(#loc11)
+    %12 = arith.addi %11, %c1_i32 : i32 loc(#loc5)
+    "triton_xpu.tle_copy_g2l"(%src, %12, %c8_i32, %row, %c144_i64, %c1_i64, %c16_i32, %c144_i32) <{is_sync = true, operandSegmentSizes = array<i32: 1, 2, 1, 2, 2>}> : (!tt.tensordesc<tensor<1x128xbf16>>, i32, i32, !ttg.memdesc<1x128xbf16, #shared, #smem, mutable>, i64, i64, i32, i32) -> () loc(#loc)
+    "triton_xpu.tle_copy_l2g"(%dst, %11, %c16_i32, %row, %c160_i64, %c1_i64, %c16_i32, %c160_i32) <{is_sync = true, operandSegmentSizes = array<i32: 1, 2, 1, 2, 2>}> : (!tt.tensordesc<tensor<1x128xbf16>>, i32, i32, !ttg.memdesc<1x128xbf16, #shared, #smem, mutable>, i64, i64, i32, i32) -> () loc(#loc)
+    %13 = arith.addi %7, %6 : index loc(#loc1)
+    cf.br ^bb1(%13 : index) loc(#loc1)
+  ^bb3:  // pred: ^bb1
+    tt.return loc(#loc6)
+  } loc(#loc)
+} loc(#loc)
+#loc2 = loc("<run>/cases/U13/regression.py":11:36)
+#loc3 = loc("<run>/cases/U13/regression.py":12:36)
+#loc4 = loc("<run>/cases/U13/regression.py":13:24)
+#loc5 = loc("<run>/cases/U13/regression.py":15:45)
+#loc6 = loc("<run>/cases/U13/regression.py":16:4)
+#loc9 = loc("src"(#loc2))
+#loc10 = loc("dst"(#loc3))
+#loc11 = loc("row"(#loc4))
+
+
+// -----// IR Dump After ConvertTritonXPUToLLVM Failed (convert-triton-xpu-to-llvm) ('builtin.module' operation) //----- //
+#loc = loc("<run>/cases/U13/regression.py":10:0)
+#loc1 = loc(unknown)
+#shared = #ttg.swizzled_shared<{vec = 1, perPhase = 1, maxPhase = 1, order = [1, 0], CGALayout = [[1, 1], [1, 1], [1, 0]]}>
+#smem = #ttg.shared_memory
+#loc7 = loc("source"(#loc))
+#loc8 = loc("destination"(#loc))
+"builtin.module"() ({
+  "llvm.mlir.global"() <{addr_space = 2 : i32, alignment = 8 : i64, global_type = !llvm.array<0 x i8>, linkage = #llvm.linkage<internal>, sym_name = "global_smem", visibility_ = 0 : i64}> ({
+  }) : () -> () loc(#loc)
+  "llvm.func"() <{CConv = #llvm.cconv<ccc>, arg_attrs = [{tt.divisibility = 16 : i32}, {tt.divisibility = 16 : i32}, {}, {}, {}], function_type = !llvm.func<void (ptr<1>, ptr<1>, i32, i32, i32)>, linkage = #llvm.linkage<external>, sym_name = "_copy_tile", visibility_ = 0 : i64}> ({
+  ^bb0(%source: !llvm.ptr<1> loc("source"(#loc)), %destination: !llvm.ptr<1> loc("destination"(#loc)), %arg2: i32 loc("<run>/cases/U13/regression.py":10:0), %arg3: i32 loc("<run>/cases/U13/regression.py":10:0), %arg4: i32 loc("<run>/cases/U13/regression.py":10:0)):
+    %0 = "llvm.mlir.addressof"() <{global_name = @global_smem}> : () -> !llvm.ptr<2> loc(#loc)
+    %1 = "llvm.bitcast"(%0) : (!llvm.ptr<2>) -> !llvm.ptr<2> loc(#loc)
+    %destination_0 = "builtin.unrealized_conversion_cast"(%destination) : (!llvm.ptr<1>) -> !tt.ptr<bf16> loc(#loc8)
+    %source_1 = "builtin.unrealized_conversion_cast"(%source) : (!llvm.ptr<1>) -> !tt.ptr<bf16> loc(#loc7)
+    %2 = "arith.constant"() <{value = 1 : i64}> : () -> i64 loc(#loc1)
+    %3 = "arith.constant"() <{value = 144 : i64}> : () -> i64 loc(#loc1)
+    %4 = "arith.constant"() <{value = 144 : i32}> : () -> i32 loc(#loc1)
+    %5 = "arith.constant"() <{value = 16 : i32}> : () -> i32 loc(#loc1)
+    %6 = "arith.constant"() <{value = 160 : i32}> : () -> i32 loc(#loc1)
+    %7 = "arith.constant"() <{value = 160 : i64}> : () -> i64 loc(#loc1)
+    %8 = "arith.constant"() <{value = 8 : i32}> : () -> i32 loc(#loc1)
+    %9 = "arith.constant"() <{value = 1 : i32}> : () -> i32 loc(#loc1)
+    %10 = "triton_xpu.get_cluster_id"() : () -> i32 loc(#loc1)
+    %11 = "triton_xpu.get_num_cluster"() : () -> i32 loc(#loc1)
+    %12 = "arith.muli"(%arg2, %arg3) <{overflowFlags = #arith.overflow<none>}> : (i32, i32) -> i32 loc(#loc1)
+    %13 = "arith.muli"(%12, %arg4) <{overflowFlags = #arith.overflow<none>}> : (i32, i32) -> i32 loc(#loc1)
+    %14 = "arith.index_cast"(%10) : (i32) -> index loc(#loc1)
+    %15 = "builtin.unrealized_conversion_cast"(%14) : (index) -> i32 loc(#loc1)
+    %16 = "arith.index_cast"(%13) : (i32) -> index loc(#loc1)
+    %17 = "arith.index_cast"(%11) : (i32) -> index loc(#loc1)
+    "llvm.br"(%15)[^bb1] : (i32) -> () loc(#loc1)
+  ^bb1(%18: i32 loc(unknown)):  // 2 preds: ^bb0, ^bb2
+    %19 = "builtin.unrealized_conversion_cast"(%18) : (i32) -> index loc(#loc1)
+    %20 = "arith.cmpi"(%19, %16) <{predicate = 2 : i64}> : (index, index) -> i1 loc(#loc1)
+    "llvm.cond_br"(%20)[^bb2, ^bb3] <{operandSegmentSizes = array<i32: 1, 0, 0>}> : (i1) -> () loc(#loc1)
+  ^bb2:  // pred: ^bb1
+    %21 = "arith.index_cast"(%19) : (index) -> i32 loc(#loc1)
+    %22 = "arith.divsi"(%21, %arg4) : (i32, i32) -> i32 loc(#loc1)
+    %23 = "arith.divsi"(%22, %arg3) : (i32, i32) -> i32 loc(#loc1)
+    %src = "tt.make_tensor_descriptor"(%source_1, %5, %4, %3, %2) <{padding = 1 : i32}> : (!tt.ptr<bf16>, i32, i32, i64, i64) -> !tt.tensordesc<tensor<1x128xbf16>> loc(#loc9)
+    %dst = "tt.make_tensor_descriptor"(%destination_0, %5, %6, %7, %2) <{padding = 1 : i32}> : (!tt.ptr<bf16>, i32, i32, i64, i64) -> !tt.tensordesc<tensor<1x128xbf16>> loc(#loc10)
+    %row = "ttg.local_alloc"() {allocation.offset = 0 : i32} : () -> !ttg.memdesc<1x128xbf16, #shared, #smem, mutable> loc(#loc11)
+    %24 = "arith.addi"(%23, %9) <{overflowFlags = #arith.overflow<none>}> : (i32, i32) -> i32 loc(#loc5)
+    "triton_xpu.tle_copy_g2l"(%src, %24, %8, %row, %3, %2, %5, %4) <{is_sync = true, operandSegmentSizes = array<i32: 1, 2, 1, 2, 2>}> : (!tt.tensordesc<tensor<1x128xbf16>>, i32, i32, !ttg.memdesc<1x128xbf16, #shared, #smem, mutable>, i64, i64, i32, i32) -> () loc(#loc)
+    "triton_xpu.tle_copy_l2g"(%dst, %23, %5, %row, %7, %2, %5, %6) <{is_sync = true, operandSegmentSizes = array<i32: 1, 2, 1, 2, 2>}> : (!tt.tensordesc<tensor<1x128xbf16>>, i32, i32, !ttg.memdesc<1x128xbf16, #shared, #smem, mutable>, i64, i64, i32, i32) -> () loc(#loc)
+    %25 = "arith.addi"(%19, %17) <{overflowFlags = #arith.overflow<none>}> : (index, index) -> index loc(#loc1)
+    %26 = "builtin.unrealized_conversion_cast"(%25) : (index) -> i32 loc(#loc1)
+    "llvm.br"(%26)[^bb1] : (i32) -> () loc(#loc1)
+  ^bb3:  // pred: ^bb1
+    "tt.return"() : () -> () loc(#loc6)
+  }) {noinline = false, xpu.kernel = 1 : ui1} : () -> () loc(#loc)
+}) {triton_xpu.target = "xpu:3", "ttg.num-ctas" = 1 : i32, "ttg.num-warps" = 1 : i32, ttg.shared = 256 : i32, "ttg.threads-per-warp" = 64 : i32} : () -> () loc(#loc)
+#loc2 = loc("<run>/cases/U13/regression.py":11:36)
+#loc3 = loc("<run>/cases/U13/regression.py":12:36)
+#loc4 = loc("<run>/cases/U13/regression.py":13:24)
+#loc5 = loc("<run>/cases/U13/regression.py":15:45)
+#loc6 = loc("<run>/cases/U13/regression.py":16:4)
+#loc9 = loc("src"(#loc2))
+#loc10 = loc("dst"(#loc3))
+#loc11 = loc("row"(#loc4))
+
+

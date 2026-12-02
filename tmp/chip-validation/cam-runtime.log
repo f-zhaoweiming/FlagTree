@@ -1,0 +1,1 @@
+image ['cambricon-base/pytorch:v26.08.0-torch2.13.0-torchmlu1.34.1-ubuntu24.04-py312'] retained_files 1533 libdirs ['/usr/local/neuware/lib64'] python True

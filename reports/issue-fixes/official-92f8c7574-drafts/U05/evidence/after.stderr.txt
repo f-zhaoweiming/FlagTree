@@ -1,0 +1,2 @@
+XCCL <env>/lib/python3.10/site-packages/torch_xmlir/xccl//so/libbkcl.so loaded
+SYMBOL_REWRITE torch success

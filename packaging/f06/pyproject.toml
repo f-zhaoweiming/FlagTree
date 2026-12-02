@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "f06-p800"
-version = "0.3.81+v51e.inductor64"
+version = "0.3.90+v51e.inductor64.gelufp32.21.axis2.mlp2"
 description = "Explicit P800 inference fusion and resource autotuning"
 readme = "README.md"
 requires-python = ">=3.10"

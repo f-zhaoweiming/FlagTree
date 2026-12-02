@@ -619,7 +619,13 @@ struct TritonXPUCreateGM2LMPass
           }
         }
       }
-      if (this->isUseMaskZero) {
+      // A tensor predicate governs each source pointer. On KL3, the
+      // mask-zero bulk copy may read the full span between strided lanes
+      // using only its first predicate. Keep the exact predicate on both
+      // the transfer and its consumer, including the load's other value.
+      bool exactLanes = xpuArch == 3 && loadOp.getMask() &&
+                        isa<RankedTensorType>(loadOp.getMask().getType());
+      if (this->isUseMaskZero && !exactLanes) {
         auto gm2lmOp = builder.create<triton::xpu::GM2LMMaskOp>(
             loc, lmPtrType, loadOp.getPtr(), loadOp.getMask(),
             loadOp.getOther(), emptyLen, emptyBufPtr, offsetState, INT32_MIN,

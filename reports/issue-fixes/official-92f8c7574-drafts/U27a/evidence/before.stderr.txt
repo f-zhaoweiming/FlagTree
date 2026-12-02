@@ -1,0 +1,6 @@
+XCCL <env>/lib/python3.10/site-packages/torch_xmlir/xccl//so/libbkcl.so loaded
+SYMBOL_REWRITE torch success
+<run>/drafts/U27a/repro.py:17:0: error: invalid element type in packLLElements. Expected '!llvm.ptr<2>' but got '!llvm.ptr'
+LLVM ERROR: element type mismatch when packing elements for LLVM struct
+<run>/drafts/U27a/repro.py:17:0: error: Failures have been detected while processing an MLIR pass pipeline
+<run>/drafts/U27a/repro.py:17:0: note: Pipeline failed while executing `ConvertTritonXPUToLLVM` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U27a/before/pipeline.make_llir.repro.mlir`

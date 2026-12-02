@@ -1,0 +1,14 @@
+[
+  {
+    "file": "CZW6DHPNL3DMFBIF2N4WKOW64O3NTDF56SY6423TDREXDSZ2XO5A/reduce_tile.xpubin",
+    "sha256": "0d09d1fefe459ae02a6e324d2a0fcf8c44c7bdfc1e24156539f8a94d77d9cc6f",
+    "bytes": 1180,
+    "assembly_sha256": "057dbe75842142d4fdd858fd6049319329eac6d177939ac449ea4a4d811edc19"
+  },
+  {
+    "file": "ILDL7PF36NWZMPXC4KRX33FFYBZ5JAFETTJ3DOFNPJKWPASO3OIQ/reduce_tile.xpubin",
+    "sha256": "891e226d98895bf43f6c5d21d721b2b9bf26a7fea29d64505e368b6094caa642",
+    "bytes": 1256,
+    "assembly_sha256": "0578dcdd5937db4e5aa7253914d18e6abf60e7009eab6aa2eab86036f655d3a7"
+  }
+]

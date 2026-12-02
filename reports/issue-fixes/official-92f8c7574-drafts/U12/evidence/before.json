@@ -1,0 +1,26 @@
+{
+  "id": "U12",
+  "phase": "before",
+  "exit": 0,
+  "elapsed_s": 3.422,
+  "script_sha256": "f8b60380d64edcba5301b31227a648c644986eaaf36d7f8436554c220a729c07",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "physical_card": 7,
+  "probe": [
+    {
+      "requested": "GPUTarget(backend='cuda', arch=86, warp_size=32)",
+      "resolved": "GPUTarget(backend='cuda', arch=86, warp_size=32)",
+      "error": "llc (LLVM 19) failed:\n<run>/rt/triton/backends/xpu/llvm19/bin/llc: error: unable to get target for 'xpu86-baidu-none-gnu', see --version and --triple."
+    },
+    {
+      "requested": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+      "resolved": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+      "sum": 561.0
+    }
+  ]
+}

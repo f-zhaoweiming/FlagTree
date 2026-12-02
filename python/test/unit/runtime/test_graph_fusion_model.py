@@ -11,6 +11,32 @@ from triton.experimental.graph_fusion._model import find_regions, partition_back
 
 
 class ModelPartitionTests(unittest.TestCase):
+    def test_default_capture_crosses_modules_and_resumes_after_break(self):
+        from unittest.mock import patch
+        from torch._dynamo.testing import CompileCounter
+        from triton.experimental.graph_fusion._model import compile_model
+
+        class Model(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.blocks = torch.nn.Sequential(torch.nn.ReLU(), torch.nn.Sigmoid())
+
+            def forward(self, x, split):
+                value = self.blocks(x)
+                if split:
+                    torch._dynamo.graph_break()
+                return value.cos()
+
+        x = torch.randn(8)
+        model = Model().eval()
+        for split, expected in ((False, 1), (True, 2)):
+            with self.subTest(split=split):
+                counter = CompileCounter()
+                with patch('triton.experimental.graph_fusion._model_inductor.inductor_backend', return_value=counter):
+                    compiled = compile_model(model, tolerance=dict(atol=0, rtol=0), vendor_capture=False)
+                    torch.testing.assert_close(compiled(x, split), model(x, split))
+                self.assertEqual(counter.frame_count, expected)
+
     def lower(self, model, inputs):
         gm=fx.symbolic_trace(model)
         expected=gm(*inputs)

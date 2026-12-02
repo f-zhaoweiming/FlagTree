@@ -1,0 +1,8 @@
+--- /dev/null
++++ b/third_party/xpu/docs/xpu3/silu-exp.md
+@@ -0,0 +1,5 @@
++# FP32 SiLU on KL3
++
++Use `x / (1.0 + tl.exp(-x))` for FP32 SiLU. Expressing the denominator with
++`libdevice.exp2(-x * 1.4426950408889634)` selects a scalar routine with FP64
++intermediates and a 32-entry lookup table on KL3.

@@ -1,0 +1,3 @@
+SDK bin/llvm-link                        present
+triton/backends/xpu/llvm19/bin/llvm-link   absent in baseline
+merge_raw_payloads → RuntimeError: LLVM 19 llvm-link missing

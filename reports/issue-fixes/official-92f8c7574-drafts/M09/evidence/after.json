@@ -1,0 +1,40 @@
+{
+  "id": "M09",
+  "phase": "after",
+  "exit": 0,
+  "physical_card": 7,
+  "script_sha256": "7d16c99f14fa74d98a41ef34eda31c9f086f340d2d961c84122cbcb7a5618b1f",
+  "module_sha256": {
+    "native": "028f6ed3373d15ed125255ac71f7525fcf53fba20ab0ef3fb663b5888c5d4683",
+    "compiler": "52b48ebdf31c64f5849baca500ae3816845a60801270c6b8bb2a97a64163e61e",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": [
+    {
+      "length": 12,
+      "name_max": 255,
+      "binary_bytes": 964,
+      "entry": "short_kernel",
+      "original_name": null,
+      "mismatches": 0
+    },
+    {
+      "length": 228,
+      "name_max": 255,
+      "binary_bytes": 964,
+      "entry": "kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_e3edff39014f6fd502ce67601b5c19ba68be4cc5b15df2ed77d20949adfc7dab",
+      "original_name": "kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "mismatches": 0
+    },
+    {
+      "length": 287,
+      "name_max": 255,
+      "binary_bytes": 964,
+      "entry": "kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx_3ed3061aaa70890fb6edf7838b4b51cec648338b302103344ebfdf89eaa48297",
+      "original_name": "kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "mismatches": 0
+    }
+  ],
+  "experiment": "final"
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "file": "6GVIWNZ5IIWPNBKS4UNM7SPLB4AOP47RZLFNK3I45PVYCCIBIOIA/kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xpubin",
+    "sha256": "3ec3541be845090c3d0fd84521f77cf045d473d12c52b2baed9c090d1b79aead",
+    "bytes": 964
+  },
+  {
+    "file": "NFDTTVTCNQC33FWT3R5DDNWED65UVFBDQ4BJ3N7VX7PIP6TAW2FA/kernel_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.xpubin",
+    "sha256": "3ec3541be845090c3d0fd84521f77cf045d473d12c52b2baed9c090d1b79aead",
+    "bytes": 964
+  },
+  {
+    "file": "XI2E4CU7QSGEBPBGWVPUKJA7WFD66YKKZZE34NXOPUBB2MB54GOA/short_kernel.xpubin",
+    "sha256": "3ec3541be845090c3d0fd84521f77cf045d473d12c52b2baed9c090d1b79aead",
+    "bytes": 964,
+    "assembly_sha256": "1235e83207fb959f3e8bee65b50706b9b989916e55329e47caf603426c7f49a2"
+  }
+]

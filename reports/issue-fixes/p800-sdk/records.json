@@ -263,7 +263,9 @@
       "SDK02"
     ],
     "notes": [
-      "M06 记录了 32k 的原始组合表达式和 CPU 参考。SDK02 的绕行针对 FP16 复数 FFT 计划返回 14，本例已成功取得 FP32 输入的 RFFT 结果。两项均未修复本例标量除法。"
+      "M06 记录了 32k 的原始组合表达式和 CPU 参考。SDK02 的绕行针对 FP16 复数 FFT 计划返回 14，本例已成功取得 FP32 输入的 RFFT 结果。两项均未修复本例标量除法。",
+      "M2-BERT 32k 的历史单卡 F06 测试在 FP32 eager 参考阶段复现 complex64 到 float32 的 XDNN cast.cpp:163 错误。相同 revision 的独立 P800 重放逐算子确认 RFFT 已返回，除以整数 108 时 XMLIR copy_kernel.cpp:407 报错。四个运行缓存均为空。",
+      "本批 2k、32k 实际 n=456 的首个失败由 SDK09 记录。两例均在 RFFT 返回之前退出，复数输出上的除法尚未执行。"
     ],
     "refs": [
       {
@@ -273,6 +275,18 @@
       {
         "label": "逐模型复测",
         "path": "reports/issue-fixes/P800-eager-修复对照-20261126.md"
+      },
+      {
+        "label": "32k 历史 F06 运行与同修订独立 P800 分步复现",
+        "path": "review-local/f06-all-models-20261119/results/c264566c5b0f2208f847-float32-1795110965341812947/failure-diagnosis.json"
+      },
+      {
+        "path": "work/2026-11-30/f06-failure-diagnosis/m2-rfft/root-cause.jsonl",
+        "label": "2k 原卷积核的单独 RFFT"
+      },
+      {
+        "path": "work/2026-11-30/f06-failure-diagnosis/m2-32k-rfft/root-cause.jsonl",
+        "label": "32k 原卷积核的单独 RFFT"
       }
     ]
   },
@@ -325,7 +339,8 @@
       "M51"
     ],
     "notes": [
-      "D06、D08、D09 修补 FlagGems ON 的 bias、掩码构造及非方形边界。M51 记录 Meta 与真实输出步幅差异。本例关闭 FlagGems 和图优化。同一输入强制 math 已在算子层通过，无须移除掩码。"
+      "D06、D08、D09 修补 FlagGems ON 的 bias、掩码构造及非方形边界。M51 记录 Meta 与真实输出步幅差异。本例关闭 FlagGems 和图优化。同一输入强制 math 已在算子层通过，无须移除掩码。",
+      "EmbeddingGemma-2 两个历史精度请求均在 FP32 参考阶段退出。相同修订的独立原生重放在第六次 FP16、头宽 512 的布尔掩码 SDPA 重现 XMLIR:340，保持掩码的 math 路径返回完整形状。历史 F06 日志未记录失败调用的操作数精度。SDK07 保留为线索，等待当前环境实际 Q/K/V、掩码、调用序号和全输出对照。"
     ],
     "refs": [
       {
@@ -335,6 +350,14 @@
       {
         "label": "逐模型复测",
         "path": "reports/issue-fixes/P800-eager-修复对照-20261126.md"
+      },
+      {
+        "label": "float16 正式参考与原生 FP16 注意力分步重放的适用范围",
+        "path": "review-local/f06-all-models-20261119/results/39b44716f6fa2e5010de-float16-1795182704937354430/failure-followup-20261128-sdk07-compare-native-dtype.json"
+      },
+      {
+        "label": "float32 正式参考与原生 FP16 注意力分步重放的适用范围",
+        "path": "review-local/f06-all-models-20261119/results/39b44716f6fa2e5010de-float32-1795182728254715247/failure-followup-20261128-sdk07-compare-native-dtype.json"
       }
     ]
   },
@@ -368,5 +391,38 @@
         "path": "reports/issue-fixes/P800-eager-修复对照-20261126.md"
       }
     ]
+  },
+  {
+    "id": "SDK09",
+    "title": "P800 原生 FP32 RFFT 在 M2-BERT 的 456 点卷积核上返回未实现",
+    "group": "XPU 工具包与预编译链路",
+    "component": "XPyTorch XMLIR eager FFT",
+    "date": "2026-11-30",
+    "status": "2k、8k、32k 三个模型均已在 P800 上截获实际 RFFT 输入并在 CPU 对照，原生设备调用均返回错误码 4。",
+    "baseline": "M2-BERT 2k、8k 与 32k，本批实际卷积核均为 FP32 [768,456]，stride [456,1]，n=456。",
+    "evidence": "隔离后的 torch.fft.rfft 在返回任何复数张量之前，于 fft_rfft.cpp:39 返回 NOT IMPLEMENTED。相同输入 CPU 输出均为 [768,229] 且全部有限。原运行设备缓存无 LLVM 或 xpubin。",
+    "historical_status": "SDK05 记录的是其他已完成 RFFT 的输入做复数除标量时失败。过往用实数矩阵实现傅里叶卷积的 eager 绕行有单独回执。",
+    "solution": "当前输入需支持该原生 FP32 RFFT 调用，随后再验复数缩放和逆变换。",
+    "related": [
+      "SDK02",
+      "SDK05",
+      "M06"
+    ],
+    "refs": [
+      {
+        "path": "work/2026-11-30/f06-failure-diagnosis/m2-rfft/root-cause.jsonl",
+        "label": "2k 原卷积核的单独 RFFT"
+      },
+      {
+        "path": "work/2026-11-30/f06-failure-diagnosis/m2-32k-rfft/root-cause.jsonl",
+        "label": "32k 原卷积核的单独 RFFT"
+      },
+      {
+        "path": "work/2026-11-30/f06-failure-diagnosis/m2-8k-rfft/root-cause.jsonl",
+        "label": "8k 原卷积核单独 RFFT 的 CPU 与 P800 对照"
+      }
+    ],
+    "notes": [],
+    "fix_paths": []
   }
 ]

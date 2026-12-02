@@ -6,6 +6,28 @@ from triton.experimental.graph_fusion._model_inductor import _compare
 
 
 class ModelPrecisionTests(unittest.TestCase):
+    @unittest.skipUnless(torch.cuda.is_available(), 'requires an accelerator')
+    def test_sparse_validation_densifies_on_cpu(self):
+        from torch.utils._python_dispatch import TorchDispatchMode
+
+        class CheckDenseDevice(TorchDispatchMode):
+            def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+                if func is torch.ops.aten._to_dense.default:
+                    assert args[0].device.type == 'cpu'
+                return func(*args, **(kwargs or {}))
+
+        values = torch.tensor([1., 2., 3.])
+        indices = torch.tensor([[0, 0, 1], [1, 1, 0]])
+        reference = torch.sparse_coo_tensor(indices, values, (2, 3))
+        actual = reference.cuda()
+        tol = dict(atol=3e-4, rtol=3e-4)
+        with CheckDenseDevice():
+            compare_model_outputs(actual, reference, tol, output_template=actual)
+            compare_model_outputs(actual, reference, tol, eager_baseline=actual)
+            with self.assertRaises(AssertionError):
+                compare_model_outputs(actual, reference * 2., tol)
+        self.assertFalse(actual.is_coalesced())
+
     def test_registered_model_output_without_keyed_flattener(self):
         # Match Transformers ModelOutput registration without requiring it as
         # a test dependency. Ordinary PyTree structure remains authoritative.

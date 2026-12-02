@@ -1,0 +1,26 @@
+{
+  "id": "U12",
+  "phase": "after",
+  "exit": 0,
+  "physical_card": 7,
+  "script_sha256": "f8b60380d64edcba5301b31227a648c644986eaaf36d7f8436554c220a729c07",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "9060db7043960e782af10ef307258ee339e516b90279e60a8df9c80dcf2dc225",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": [
+    {
+      "requested": "GPUTarget(backend='cuda', arch=86, warp_size=32)",
+      "resolved": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+      "sum": 561.0
+    },
+    {
+      "requested": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+      "resolved": "GPUTarget(backend='cuda', arch=3, warp_size=1)",
+      "sum": 561.0
+    }
+  ],
+  "experiment": "final"
+}

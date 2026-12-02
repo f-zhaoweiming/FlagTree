@@ -98,14 +98,11 @@ def _placeholder_operands(node):
                     for item in node.args[:2]))
 
 
-def _add_feeding(node, add_targets):
+def _add_feeding(value, add_targets):
     import torch
-    if node is None or not node.args:
-        return None
-    value = node.args[0]
     if not isinstance(value, torch.fx.Node) or not _is(value, add_targets, 'add'):
         return None
-    if value.kwargs.get('alpha') not in (None, 1):
+    if len(value.args) != 2 or value.kwargs.keys() - {'alpha'} or value.kwargs.get('alpha', 1) != 1:
         return None
     return value if _placeholder_operands(value) else None
 
@@ -179,19 +176,14 @@ def match(gm, inputs):
             return None
 
     if softmax is not None:
-        if _add_feeding(softmax, add_targets) is None:
-            return None
-        if not _is_last_dim(_arg(softmax, 'dim', 1)):
-            return None
-        if softmax.target == torch.ops.aten._softmax.default:
-            if _arg(softmax, 'half_to_float', 2):
-                return None
-        elif _arg(softmax, 'dtype', 3 if softmax.target is F.softmax else 2) is not None:
+        from ._p800_softmax_schema import softmax_args
+        args = softmax_args(softmax)
+        if args is None or not _is_last_dim(args[1]) or _add_feeding(args[0], add_targets) is None:
             return None
         return dict(kind='add_softmax', m=m, n=n, dtype=dt, eps=0.0, swapped_inputs=swapped)
 
     if layernorm is not None:
-        if _add_feeding(layernorm, add_targets) is None:
+        if _add_feeding(layernorm.args[0] if layernorm.args else None, add_targets) is None:
             return None
         shape = _arg(layernorm, 'normalized_shape', 1)
         if isinstance(shape, int):

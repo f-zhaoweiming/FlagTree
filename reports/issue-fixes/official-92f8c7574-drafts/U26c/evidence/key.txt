@@ -1,0 +1,5 @@
+short-tail.ll:82  %70 = call i32 @llvm.smax.i32(i32 %69, i32 0)
+short-tail.ll:83  %71 = call i32 @llvm.umin.i32(i32 %70, i32 1024)
+short-tail.ll:88  call void @llvm.xpu.gm2lm_v3(ptr nonnull %27, ptr addrspace(1) %73, i32 0, i32 %75)
+short-tail.ll:90  %76 = load <32 x half>, ptr %27, align 64
+short-tail.ll:91  %77 = load <32 x half>, ptr %32, align 64

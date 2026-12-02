@@ -1,0 +1,5 @@
+scalar-tanh.ll:32  %22 = call noundef float @llvm.xpu.exp2f(float %19)
+scalar-tanh.ll:33  %div.i = fdiv float 1.000000e+00, %22
+scalar-tanh.ll:34  %sub.i = fsub float %22, %div.i
+scalar-tanh.ll:35  %add.i = fadd float %22, %div.i
+scalar-tanh.ll:36  %div2.i = fdiv float %sub.i, %add.i

@@ -1,0 +1,17 @@
+{
+  "chip": "P800 OAM",
+  "physical_card": 0,
+  "logical_device": "cuda:0",
+  "reported_name": "GPU",
+  "torch_version": "2.9.0+cu129",
+  "utc": "2026-12-02T13:37:35.356640+00:00",
+  "warmups": 5,
+  "samples_per_case": 30,
+  "timing": "host wall time including synchronization and output allocation",
+  "reference": "CPU float64 on inputs rounded to the case dtype",
+  "rows": [],
+  "active_case": [
+    "float32",
+    "paired_scan_max_index"
+  ]
+}

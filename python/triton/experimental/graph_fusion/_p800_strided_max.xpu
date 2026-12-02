@@ -1,0 +1,66 @@
+#include "xpu/kernel/xtdk.h"
+#include "xpu/kernel/xtdk_simd.h"
+
+using U = uint32x16_t;
+using F = float32x16_t;
+constexpr int tile = 256;
+
+static __device__ inline U select_words(int mask, U yes, U no) {
+    return svor_uint32x16_mh(0u, yes, no, mask);
+}
+
+// Unsigned integer order for IEEE FP32. Both zeros compare equal and every NaN
+// ranks above +inf. The chosen original word retains its sign and NaN payload.
+static __device__ inline U order(U word) {
+    U magnitude = word & 0x7fffffffu;
+    U biased = select_words(svlt_uint32x16(0x7fffffffu, word),
+                            0x80000000u - magnitude, 0x80000000u + magnitude);
+    return select_words(svlt_uint32x16(0x7f800000u, magnitude), (U)0xffffffffu, biased);
+}
+
+extern "C" __device__ void kl3_strided_max(const _global_ptr_ float *src,
+        _global_ptr_ float *values, _global_ptr_ int *indices, int pid, int programs,
+        int outer, int rows, int cols, int mode) {
+    __simd__ float input[tile], winners[tile], ranks[tile], positions[tile];
+    int blocks = (cols - 1) / tile + 1;
+    for (int64_t task = (int64_t)pid * core_num() + core_id(); task < (int64_t)outer * blocks;
+         task += programs * core_num()) {
+        int64_t batch = task / blocks;
+        int col = (task % blocks) * tile;
+        int count = cols - col < tile ? cols - col : tile;
+        const auto base = src + batch * rows * cols + col;
+        for (int i = 0; i < count; i += 16)
+            vstore_lm_float32x16(input + i, (F)0.f);
+        mfence_lm();
+        for (int row = 0; row < rows; ++row) {
+            GM2LM(base + (int64_t)row * cols, input, count * sizeof(float));
+            mfence();
+            for (int i = 0; i < count; i += 16) {
+                U word = (U)vload_lm_float32x16(input + i);
+                U rank = order(word);
+                if (row == 0) {
+                    vstore_lm_float32x16(ranks + i, (F)rank);
+                    if (mode != 2) vstore_lm_float32x16(winners + i, (F)word);
+                    if (mode != 1) vstore_lm_float32x16(positions + i, (F)(U)0u);
+                } else {
+                    U best = (U)vload_lm_float32x16(ranks + i);
+                    int take = vvlt_uint32x16(best, rank);
+                    vstore_lm_float32x16(ranks + i, (F)select_words(take, rank, best));
+                    if (mode != 2) {
+                        U old = (U)vload_lm_float32x16(winners + i);
+                        vstore_lm_float32x16(winners + i, (F)select_words(take, word, old));
+                    }
+                    if (mode != 1) {
+                        U old = (U)vload_lm_float32x16(positions + i);
+                        vstore_lm_float32x16(positions + i, (F)select_words(take, (U)(unsigned)row, old));
+                    }
+                }
+            }
+            mfence_lm();
+        }
+        int64_t dst = batch * cols + col;
+        if (mode != 2) LM2GM(winners, values + dst, count * sizeof(float));
+        if (mode != 1) LM2GM((int *)positions, indices + dst, count * sizeof(int));
+        mfence();
+    }
+}

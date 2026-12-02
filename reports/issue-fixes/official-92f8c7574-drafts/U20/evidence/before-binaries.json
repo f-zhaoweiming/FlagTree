@@ -1,0 +1,8 @@
+[
+  {
+    "file": "3QSCQZKQN434COQ7UBSDBCSTYSX3J2NFIGB7CGTDB2BMIDPMNPTA/_layer_norm_fwd_fused.xpubin",
+    "sha256": "f749e377b3b812b0f35196c0c9439b9d5a36e6364ab225f5469b28cb3f2e89c1",
+    "bytes": 3492,
+    "assembly_sha256": "0e51c9231afe26eedd3d4f1471cee154005223eb288234de947b8faa3a97c042"
+  }
+]

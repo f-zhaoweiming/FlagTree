@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+export SSH_ASKPASS=/home/f/Documents/FlagTree/review-local/shape-regression-20261115/ssh/askpass-keyring.py SSH_ASKPASS_REQUIRE=force P800_AUTH_HOST=81.70.153.29
+exec ssh -F /dev/null -o StrictHostKeyChecking=yes -o UpdateHostKeys=no -o NumberOfPasswordPrompts=1 -o ConnectTimeout=8 -p 26008 zhaoweiming@81.70.153.29 "$@"

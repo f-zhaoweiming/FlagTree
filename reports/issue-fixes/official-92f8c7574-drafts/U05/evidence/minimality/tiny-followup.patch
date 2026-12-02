@@ -1,0 +1,20 @@
+--- a/third_party/xpu/device/trigonometric.xpu
++++ b/third_party/xpu/device/trigonometric.xpu
+@@ -1209,9 +1209,15 @@
+ }
+ 
+ __device__ inline float tanhf(float input) {
+-  // tanh has rounded to a signed unit here; avoid inf/inf in the quotient.
+-  if (__builtin_fabsf(input) >= 16.0f)
++  // At this magnitude tanh has already rounded to a signed unit in FP32.
++  // Avoid inf/inf when exp(input) or its reciprocal overflows.
++  float magnitude = __builtin_fabsf(input);
++  if (magnitude >= 16.0f)
+     return __builtin_copysignf(1.0f, input);
++  // Here tanh(x) rounds to x. Preserve tiny inputs and the sign of zero
++  // before subtracting two exponentials that may both round to one.
++  if (magnitude <= 0x1p-12f)
++    return input;
+   float tmp = exp(input);
+   float result = (tmp - 1.0f / tmp) / (tmp + 1.0f / tmp);
+   return result;

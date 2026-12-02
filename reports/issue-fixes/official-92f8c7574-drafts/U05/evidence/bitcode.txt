@@ -1,0 +1,3 @@
+60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972  official distributed device library
+df625f4efce22fb659d1be8483d649a42a7d972b23e5068dd9aed526941254ea  baseline device source rebuilt with the same SDK
+47d28c83abdaee8476960029df2c9bfb428e2daab33fccb53e83e3c949e06810  saturation-only device library

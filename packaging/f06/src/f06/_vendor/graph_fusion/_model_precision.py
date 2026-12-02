@@ -8,6 +8,12 @@ from torch.utils._pytree import tree_flatten
 from ._resource_benchmark import assert_close
 
 
+def _dense_for_comparison(value):
+    if value.layout == torch.strided:
+        return value
+    return value.detach().cpu().to_dense()
+
+
 def _leaf_paths(spec, prefix='output'):
     """Label the existing tree without requiring a separate keyed flattener.
 
@@ -37,8 +43,7 @@ def _eager_error_metrics(actual, reference, baseline, tolerance):
     atol, rtol = tolerance['atol'], tolerance['rtol']
     if not (math.isfinite(atol) and math.isfinite(rtol) and atol > 0 and rtol >= 0):
         raise ValueError('eager error normalization requires finite atol > 0 and rtol >= 0')
-    values = [x.to_dense() if x.layout != torch.strided else x
-              for x in (actual, reference, baseline)]
+    values = [_dense_for_comparison(x) for x in (actual, reference, baseline)]
     value, ref, eager = [x.detach().to(device='cpu', dtype=torch.float64) for x in values]
     # Nonfinite values cannot turn into an infinite error budget. Preserve
     # NaN locations and both infinity signs exactly as in the FP32 reference.
@@ -115,8 +120,8 @@ def compare_model_outputs(actual, reference, tolerance, *, output_template=None,
                 if value.is_floating_point():
                     # Sparse outputs are analyzed densely, preserving the public
                     # tensors and their layout. The same final-cast gate applies.
-                    got = value.to_dense() if value.layout != torch.strided else value
-                    ref = want.to_dense() if want.layout != torch.strided else want
+                    got = _dense_for_comparison(value)
+                    ref = _dense_for_comparison(want)
                     if records is not None:
                         x, y = got.detach().float().cpu(), ref.detach().float().cpu()
                         finite = x.isfinite() & y.isfinite()

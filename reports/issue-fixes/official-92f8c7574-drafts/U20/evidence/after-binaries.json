@@ -1,0 +1,8 @@
+[
+  {
+    "file": "LWBC75HIKPJKKCKBSZQ3XDC4EIH2V6N2U5R6ZBNGL4HCKDSQEHRA/_layer_norm_fwd_fused.xpubin",
+    "sha256": "b78588eebc1f04f14061ec6b484e0f34d7dbedf532c63eaaaff114fa63e4b54e",
+    "bytes": 3844,
+    "assembly_sha256": "3ae8521c07d1f6ec315c5d1fba07257c2f68a94f4d341d1cfb4fbe9cd63954e5"
+  }
+]

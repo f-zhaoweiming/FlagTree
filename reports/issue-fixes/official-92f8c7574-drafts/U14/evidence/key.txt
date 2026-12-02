@@ -1,0 +1,3 @@
+dtype-pass.mlir:55  %2 = arith.truncf %x_35 : tensor<4x1024xf32, #cluster1> to tensor<4x1024xbf16, #cluster1>
+dtype-pass.mlir:80  %12 = arith.truncf %y_48 : tensor<4x1024xf32, #cluster1> to tensor<4x1024xbf16, #cluster1>
+dtype-pass.mlir:234  "tt.store"(%17, %y_45) <{boundaryCheck = array<i32>, cache = 1 : i32, evict = 1 : i32}> : (tensor<4x1024x!tt.ptr<bf16>, #cluster1>, tensor<4x1024xf32, #cluster1>) -> ()

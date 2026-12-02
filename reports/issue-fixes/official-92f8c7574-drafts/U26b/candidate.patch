@@ -1,0 +1,27 @@
+--- a/third_party/xpu/lib/Dialect/TritonXPU/Transforms/TLECoreTiling.cpp
++++ b/third_party/xpu/lib/Dialect/TritonXPU/Transforms/TLECoreTiling.cpp
+@@ -939,8 +939,23 @@
+       // size matches the pointer count (the load packs one value per pointer).
+       // A tt.store's value is produced by compute and is already tiled; its
+       // pointer operand is this (now-encoded) local_ptr, so nothing to set.
+-      for (triton::LoadOp ld : loads)
++      for (triton::LoadOp ld : loads) {
+         setEnc(ld.getResult());
++        // Audit intervention: reconcile mask and other without changing
++        // their element types or relaxing tt.load's type contract.
++        OpBuilder builder(ld);
++        for (unsigned i = 1; i < ld->getNumOperands(); ++i) {
++          Value value = ld->getOperand(i);
++          auto tensorTy = dyn_cast<RankedTensorType>(value.getType());
++          if (!tensorTy || tensorTy.getEncoding() == layout)
++            continue;
++          Type want = RankedTensorType::get(tensorTy.getShape(),
++              tensorTy.getElementType(), layout);
++          Value converted = builder.create<triton::xpu::ConvertLayoutOp>(
++              ld.getLoc(), want, value);
++          ld->setOperand(i, converted);
++        }
++      }
+       // In-place reuse (feedsStore): retype the store value(s) to the now-
+       // encoded ptr layout so the tt.store verifier still sees value-type ==
+       // ptr-type. The terminal `convert_layout #cluster -> default` that fed

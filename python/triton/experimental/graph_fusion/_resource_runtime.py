@@ -6,6 +6,7 @@ resource decisions occur in the returned hot-path wrapper.
 import hashlib
 import os
 import json
+import sys
 
 
 def inference_entry(binary, proof=None):
@@ -28,12 +29,25 @@ def inference_entry(binary, proof=None):
     original_call = CompiledFxGraph.__call__
     profiler_enabled = torch.autograd._profiler_enabled
     grad_enabled = torch.is_grad_enabled
+    dispatch_depth = torch._C._len_torch_dispatch_stack
+    function_mode = torch._C._is_torch_function_mode_enabled
+    # ATen exposes hasCallbacks() in record_function.h but not in the 2.9
+    # Python API. It sees standalone trace observers and thread-local listeners.
+    # Query the loaded Torch library with the GIL held, once per invocation.
+    import ctypes
+    try:
+        has_callbacks = ctypes.PyDLL(torch._C.__file__)._ZN2at12hasCallbacksEv
+    except (AttributeError, OSError):
+        return binary, False
+    has_callbacks.argtypes = ()
+    has_callbacks.restype = ctypes.c_bool
 
     from . import _p800_generated
     static = _p800_generated.prepare(binary, proof) if proof else None
 
     def run(inputs):
         if (grad_enabled() or profiler._is_profiler_enabled or profiler_enabled()
+                or sys.getprofile() or sys.gettrace() or dispatch_depth() or function_mode() or has_callbacks()
                 or debug.RECORD_GRAPH_EXECUTION or CompiledFxGraph.__call__ is not original_call):
             return binary(inputs)
         assert binary.current_callable is not None
@@ -50,6 +64,25 @@ def inference_entry(binary, proof=None):
                 AutotuneCacheBundler.end_compile()
 
     return run, True
+
+
+def compile_inference_inner(*args, **kwargs):
+    """Keep AOT's input/output, mutation and alias wrappers around the P800 graph."""
+    from torch._inductor.compile_fx import compile_fx_inner
+    binary = compile_fx_inner(*args, **kwargs)
+    if not kwargs.get('is_inference') or kwargs.get('is_backward'):
+        return binary
+    run, enabled = inference_entry(binary)
+    if not enabled:
+        return binary
+    # AOT uses the boxed ABI and unwraps this reference when bundling a graph.
+    # Its ordinary disk cache stores the native graph key and its guard expression.
+    run._boxed_call = True
+    run.__wrapped__ = binary
+    for name in ('_fx_graph_cache_key', '_fx_graph_cache_debug_lines', 'guards_expr'):
+        if hasattr(binary, name):
+            setattr(run, name, getattr(binary, name))
+    return run
 
 
 def plan_identity(plan, matmul_path):

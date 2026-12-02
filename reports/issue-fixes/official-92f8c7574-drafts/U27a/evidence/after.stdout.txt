@@ -1,0 +1,68 @@
+[
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 8,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 1,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 8,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 2,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 8,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 3,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 16,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 1,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 16,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 2,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  },
+  {
+    "m": 64,
+    "n": 256,
+    "cols": 16,
+    "dtype": "torch.float32",
+    "mode": 0,
+    "stages": 3,
+    "bad": 0,
+    "first": 765.0,
+    "expected": 765.0
+  }
+]

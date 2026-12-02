@@ -1,0 +1,248 @@
+{
+  "D03": {
+    "category": "源码修复",
+    "repro_sha256": "6027697db69a22b75090304b9b6a6258e5dea6b0648a8fc9d75d165c086d6b36",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "9b24fa1f9d7ce2bb947898162de1daa641c502930bc26134ff4c677b5d854e28"
+    },
+    "after_changed_runtime_components": [
+      "jit"
+    ]
+  },
+  "M09": {
+    "category": "源码修复",
+    "repro_sha256": "7d16c99f14fa74d98a41ef34eda31c9f086f340d2d961c84122cbcb7a5618b1f",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "098f41aab7c1480455f252d81417564ec59b1582ddb8e0d1e7472f0f126521c8"
+    },
+    "after_changed_runtime_components": [
+      "native",
+      "compiler"
+    ]
+  },
+  "U05": {
+    "category": "源码修复",
+    "repro_sha256": "44ca81dd5ec78a667eccc3db6f3272ca2219e4c164993016954b8428f49b3b40",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 1,
+    "evidence": [
+      "scalar-tanh.ll",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "4a183e5bcd19720050deffe49a0d042a929c2b0a62b272ccf1f0ba96e3bd9882"
+    },
+    "after_changed_runtime_components": [
+      "libdevice"
+    ]
+  },
+  "U12": {
+    "category": "源码修复",
+    "repro_sha256": "f8b60380d64edcba5301b31227a648c644986eaaf36d7f8436554c220a729c07",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "llc.txt",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "bf07c68afac662d69004611ecc956c0c60e133e6dbc3234b43902e4e1fd1db63"
+    },
+    "after_changed_runtime_components": [
+      "compiler"
+    ]
+  },
+  "U13": {
+    "category": "源码修复",
+    "repro_sha256": "95ad8576a3abd96bf93fa511cd4efc02fc509493bb110d7cb0df9fec17519dc0",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 1,
+    "evidence": [
+      "descriptor-pass.mlir",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "fd073de9591de32931543f2f420797cf8c82e066a039e2b269c64ac352324775"
+    },
+    "after_changed_runtime_components": [
+      "native"
+    ]
+  },
+  "U14": {
+    "category": "绕行文档",
+    "repro_sha256": "d31ded94f74138fc209db68e8262ee7aa994e411d7dd9f22833d8b7430c302ea",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "dtype-pass.mlir",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "patch_sha256": {
+      "candidate.patch": "2fe9ec04903fac111f14fd8a92c489dadee552c6bd10c7045aa52f6164c5ae54",
+      "fix.patch": "4c17c51abf9c482e91a6be6064e007161a8604ee7be1e7eaef4c0fed8aa89e5f"
+    },
+    "candidate_changed_runtime_components": [
+      "native"
+    ]
+  },
+  "U16": {
+    "category": "仅 Issue",
+    "repro_sha256": "5b9423fa277064fb01e117fca0c640bd56e7ec250c113fb7d7b8cdad69b93a05",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "before.json",
+      "before.stdout.txt"
+    ]
+  },
+  "U19": {
+    "category": "仅 Issue",
+    "repro_sha256": "2ce90cea347cc568837536179c9a0869699a55a1a128a671862d3d7a98293c0c",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "sigmoid.ttxir",
+      "sigmoid.ll",
+      "before.json",
+      "before.stdout.txt"
+    ]
+  },
+  "U20": {
+    "category": "源码修复",
+    "repro_sha256": "b1a715c0f24ae79a0f99db9126c73e0035f159dd2fcd1ce03cf1d2f2b7cca25f",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "original.ttir",
+      "centered.ttir",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "4ed4830f73f603f7a487d47c74611dfc5de29d035c42fbab05459bad5ee20d40"
+    },
+    "after_changed_runtime_components": []
+  },
+  "U24": {
+    "category": "绕行文档",
+    "repro_sha256": "017d4bcdc0330560545b2fa57075c9b4692ec6a4ebc5b3d12044d487d1cb5aaf",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "libdevice-exp2.ll",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "patch_sha256": {
+      "fix.patch": "fbc601ffbc134abef55a486474ebe13446876b0667e562fad38957a56d048744"
+    }
+  },
+  "U26b": {
+    "category": "绕行文档",
+    "repro_sha256": "a456884a72a99c778e3d88b3cfe5b66f5968bf336aa404918f0286ffd8ceec51",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "masked-load-pass.mlir",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "patch_sha256": {
+      "candidate.patch": "367ecc7d70797252d1bbd3f66a93b29b0cdbd1896b9a3176a5e082e81fc8a516",
+      "fix.patch": "3b7b08ede3b215c856dcb81bdfa760a30d2a8f1604c13fc2ab35a9444f89b382"
+    },
+    "candidate_changed_runtime_components": [
+      "native"
+    ]
+  },
+  "U26c": {
+    "category": "绕行文档",
+    "repro_sha256": "f0b911b5d1b9277e7b34e92ae3a45aee896117c7f07e0d796d0bca8ecdae23bf",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "short-tail.ll",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "patch_sha256": {
+      "fix.patch": "63ae51338eed5df1dd81f20904cdef03b273eee3aac004e1a257067d7273cfc7"
+    }
+  },
+  "U26e": {
+    "category": "局部源码修复",
+    "repro_sha256": "6b5045fc42c1b554e7c6d19a1763d507c2d2ea7af33fa62c982c2d2c8cca0e7d",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "axis0.ttxir",
+      "axis0.ll",
+      "axis1.ll",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "61246cca66b4d940f3bcc6511d5fe4e9860ff83edbadae8565b6367a6612d2ff"
+    },
+    "after_changed_runtime_components": [
+      "native"
+    ]
+  },
+  "U27a": {
+    "category": "源码修复",
+    "repro_sha256": "92182ef8dab683f6ae8115794caf2422e2e8b5703c4dd6f00b8ac7e4b878aee1",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 0,
+    "evidence": [
+      "pre-LLVM.mlir",
+      "pack-error.txt",
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "34d7fbe2bfcfa619172ff59dfd45a03400d7f3e8dded04c9ef703ed9980641ef"
+    },
+    "after_changed_runtime_components": [
+      "native"
+    ]
+  },
+  "N04": {
+    "category": "源码修复",
+    "repro_sha256": "a71c594c9f2fd735750f060d2f118cbc3a6186d15b4ce907f0a83603d62a6f17",
+    "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+    "baseline_exit": 1,
+    "evidence": [
+      "before.json",
+      "before.stdout.txt"
+    ],
+    "after_exit": 0,
+    "patch_sha256": {
+      "fix.patch": "d296a71165867ac941fbc225b1a323b0a86d29effa880afbedb4eefbae904a87"
+    },
+    "after_changed_runtime_components": []
+  }
+}

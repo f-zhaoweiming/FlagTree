@@ -89,6 +89,37 @@ class PruningTests(unittest.TestCase):
         parent._f06_resource_factory=lambda: {'cluster':1,'sdnn':2}
         self.assertEqual(parent._f06_resource_variants(),{'cluster':1,'sdnn':2})
 
+    def test_stateless_pipeline_uses_prepared_graph_input_device(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from triton.experimental.graph_fusion._model_pipeline import compile_pipeline
+
+        audit = []
+        compiled = SimpleNamespace(_f06_audit=audit, _f06_capture='test')
+        with patch('triton.experimental.graph_fusion._model.compile_model', return_value=compiled):
+            parent = compile_pipeline(torch.nn.Identity(), prepare=lambda x: ((x,), {}))
+            self.assertEqual(parent._f06_resource_variants(), {})
+            audit.append(dict(route='inductor_preserve_precision', p800_inputs=True))
+            self.assertEqual(set(parent._f06_resource_variants()), {'cluster', 'sdnn'})
+
+    def test_recovery_skips_missing_variant_and_validates_next_survivor(self):
+        from types import SimpleNamespace
+        from triton.experimental.graph_fusion._model_pruning import add_survivor
+
+        candidates, recovery, checks = [], {}, []
+        inputs = [((), {})]
+        def validate(_name, output, _args, _kwargs):
+            self.assertEqual(output, 1)
+
+        for name, variants in [('missing', {}), ('available', {'cluster': lambda: 1})]:
+            parent = SimpleNamespace(_f06_audit=[{'route': 'compiled'}],
+                                     _f06_resource_variants=lambda: variants)
+            add_survivor(candidates, name, parent, resource='cluster', validation_inputs=inputs,
+                         validate=validate, parent_checks=[], recovery=recovery)
+        self.assertEqual(recovery['unavailable'], ['missing__cluster'])
+        self.assertTrue(validate_survivors(candidates, validation_inputs=inputs, validate=validate, record=checks))
+        self.assertEqual(checks, [{'route': 'available__cluster', 'passed': True}])
+
     def test_failed_survivors_require_reopening(self):
         def validate(name, output, args, kwargs):
             if output != 1: raise AssertionError('full FP32 contract')

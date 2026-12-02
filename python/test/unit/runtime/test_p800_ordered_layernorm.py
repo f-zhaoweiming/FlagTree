@@ -119,3 +119,20 @@ def test_bf16_reduction_order_across_inputs(p800, m, n):
                     p800._row_layernorm[((m + rows - 1) // rows,)](a, bias, gamma, beta, out, n, width, .001,
                                                                   affine, rows, m, num_warps=4, num_stages=1)
                     torch.testing.assert_close(out.cpu(), ref, rtol=.003, atol=.03, equal_nan=True)
+
+
+def test_model_layernorm_meta_matches_projected_input_outputs():
+    from triton.experimental.graph_fusion import _p800_model_layernorm as norm
+
+    x = torch.randn(2, 32, 16).transpose(1, 2)
+    fake_x = torch.empty_strided(x.shape, x.stride(), device='meta')
+    for dual in (False, True):
+        eager = norm._op(x, x, None, None, 1e-5, dual, norm._revision)
+        fake = norm._op(fake_x, fake_x, None, None, 1e-5, dual, norm._revision)
+        for observed, predicted in zip(eager, fake):
+            assert observed.is_contiguous()
+            assert predicted.shape == observed.shape and predicted.stride() == observed.stride()
+        assert fake[0].view(2, 4, 4, 32).view(2, 4, 1, 128).shape == (2, 4, 1, 128)
+        torch.testing.assert_close(eager[0], torch.nn.functional.layer_norm(x + x, (32,)))
+        if dual:
+            torch.testing.assert_close(eager[1], x + x)

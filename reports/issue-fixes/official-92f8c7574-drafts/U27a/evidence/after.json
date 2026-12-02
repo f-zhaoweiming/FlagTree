@@ -1,0 +1,82 @@
+{
+  "id": "U27a",
+  "phase": "after",
+  "exit": 0,
+  "physical_card": 7,
+  "script_sha256": "92182ef8dab683f6ae8115794caf2422e2e8b5703c4dd6f00b8ac7e4b878aee1",
+  "module_sha256": {
+    "native": "1ecc3ff41072bd462718f3f87918e81a647988507d57529558994bb5ff58b902",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": [
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 8,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 1,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 8,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 2,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 8,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 3,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 16,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 1,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 16,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 2,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 16,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 3,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    }
+  ],
+  "experiment": "scalar-only"
+}

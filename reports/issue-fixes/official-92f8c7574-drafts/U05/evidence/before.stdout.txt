@@ -1,0 +1,31 @@
+F.FF                                                                     [100%]
+=================================== FAILURES ===================================
+__________________ test_kl3_tanh_saturation[default-regular] ___________________
+../../sat_repro.py:48: in test_kl3_tanh_saturation
+    torch.testing.assert_close(got, expected, rtol=2e-6, atol=1e-7, equal_nan=True)
+E   AssertionError: Tensor-likes are not close!
+E   
+E   Mismatched elements: 32 / 128 (25.0%)
+E   Greatest absolute difference: nan at index (0,) (up to 1e-07 allowed)
+E   Greatest relative difference: nan at index (0,) (up to 2e-06 allowed)
+___________________ test_kl3_tanh_saturation[scalar-regular] ___________________
+../../sat_repro.py:48: in test_kl3_tanh_saturation
+    torch.testing.assert_close(got, expected, rtol=2e-6, atol=1e-7, equal_nan=True)
+E   AssertionError: Tensor-likes are not close!
+E   
+E   Mismatched elements: 32 / 128 (25.0%)
+E   Greatest absolute difference: nan at index (0,) (up to 1e-07 allowed)
+E   Greatest relative difference: nan at index (0,) (up to 2e-06 allowed)
+_____________________ test_kl3_tanh_saturation[scalar-tle] _____________________
+../../sat_repro.py:48: in test_kl3_tanh_saturation
+    torch.testing.assert_close(got, expected, rtol=2e-6, atol=1e-7, equal_nan=True)
+E   AssertionError: Tensor-likes are not close!
+E   
+E   Mismatched elements: 256 / 1024 (25.0%)
+E   Greatest absolute difference: nan at index (0,) (up to 1e-07 allowed)
+E   Greatest relative difference: nan at index (0,) (up to 2e-06 allowed)
+=========================== short test summary info ============================
+FAILED ../../sat_repro.py::test_kl3_tanh_saturation[default-regular] - Assert...
+FAILED ../../sat_repro.py::test_kl3_tanh_saturation[scalar-regular] - Asserti...
+FAILED ../../sat_repro.py::test_kl3_tanh_saturation[scalar-tle] - AssertionEr...
+3 failed, 1 passed in 2.88s

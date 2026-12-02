@@ -1,0 +1,8 @@
+#!/bin/bash
+set -u
+printf '\033]0;壁仞 166M · SSH 登录\007'
+echo '壁仞 166M：按回车开始，然后在此终端输入自己的 SSH 密码。'
+read -r
+ssh -F "$HOME/.ssh/config" -N -o StrictHostKeyChecking=yes -o UpdateHostKeys=no biren-166m
+echo 'SSH 会话已结束。按回车关闭。'
+read -r

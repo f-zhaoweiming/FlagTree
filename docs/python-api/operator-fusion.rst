@@ -61,13 +61,13 @@ describes the graph capture and backend boundary.
 Configuration and semantics
 ---------------------------
 
-``compile(model, *, fullgraph=True, dynamic=None, mode=None, options=None,
+``compile(model, *, fullgraph=False, dynamic=None, mode=None, options=None,
 disable=False)`` always selects the ``inductor`` backend. Other arguments are
 passed to PyTorch without globally changing compiler configuration.
 
-* ``fullgraph=True`` makes graph-capture failures visible. It requires one
-  captured graph, not one generated kernel. Set ``fullgraph=False`` explicitly
-  to permit PyTorch's native graph-break behavior.
+* The default ``fullgraph=False`` lets Dynamo capture across module boundaries
+  and resume after graph breaks. Set ``fullgraph=True`` to require one FX graph
+  and raise on a graph break. Each FX graph can produce multiple kernels.
 * ``dynamic=True`` requests dynamic-shape compilation. ``None`` uses PyTorch's
   automatic policy. Shape/stride guards and recompilation belong to PyTorch;
   new inputs are not tied to original tensor objects or storage addresses.

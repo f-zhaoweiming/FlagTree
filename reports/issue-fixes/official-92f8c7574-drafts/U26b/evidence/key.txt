@@ -1,0 +1,2 @@
+masked-load-pass.mlir:52  %v_27 = tt.load %1, %v_26, %0 : tensor<64x1024x!tt.ptr<bf16, 0>>
+masked-load-pass.mlir:169  %v_28 = "tt.load"(%5, %v_27, %1) : (tensor<64x1024x!tt.ptr<bf16, 0>, #cluster1>, tensor<64x1024xi1>, tensor<64x1024xbf16>) -> tensor<64x1024xbf16, #cluster1>

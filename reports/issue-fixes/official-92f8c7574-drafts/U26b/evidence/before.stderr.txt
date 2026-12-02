@@ -1,0 +1,22 @@
+XCCL <env>/lib/python3.10/site-packages/torch_xmlir/xccl//so/libbkcl.so loaded
+SYMBOL_REWRITE torch success
+<run>/drafts/U26b/repro.py:32:24: error: 'tt.load' op failed to verify that mask type matches ptr type
+            v = tl.load(p, mask=k + c < N, other=0.0)
+                       ^
+<run>/drafts/U26b/repro.py:17:0: error: Failures have been detected while processing an MLIR pass pipeline
+<run>/drafts/U26b/repro.py:17:0: note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`
+<run>/drafts/U26b/repro.py:32:24: error: 'tt.load' op failed to verify that mask type matches ptr type
+            v = tl.load(p, mask=k + c < N, other=0.0)
+                       ^
+<run>/drafts/U26b/repro.py:17:0: error: Failures have been detected while processing an MLIR pass pipeline
+<run>/drafts/U26b/repro.py:17:0: note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`
+<run>/drafts/U26b/repro.py:32:24: error: 'tt.load' op failed to verify that mask type matches ptr type
+            v = tl.load(p, mask=k + c < N, other=0.0)
+                       ^
+<run>/drafts/U26b/repro.py:17:0: error: Failures have been detected while processing an MLIR pass pipeline
+<run>/drafts/U26b/repro.py:17:0: note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`
+<run>/drafts/U26b/repro.py:32:24: error: 'tt.load' op failed to verify that mask type matches ptr type
+            v = tl.load(p, mask=k + c < N, other=0.0)
+                       ^
+<run>/drafts/U26b/repro.py:17:0: error: Failures have been detected while processing an MLIR pass pipeline
+<run>/drafts/U26b/repro.py:17:0: note: Pipeline failed while executing `TritonXPUTLECoreTiling` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U26b/before/pipeline.make_ttxir.repro.mlir`

@@ -1,0 +1,4 @@
+pre-LLVM.mlir:49  %row_6 = ttg.local_alloc {allocation.offset = 16384 : i32, xpu.tile_layout = #cluster1} : () -> !ttg.memdesc<64x8xf32, #shared, #smem, mutable>
+pre-LLVM.mlir:50  %row_7 = ttg.local_alloc {xpu.tile_layout = #cluster1} : () -> !ttg.memdesc<64x8xf32, #shared, #triton_xpu.smem, mutable>
+pre-LLVM.mlir:51  %row_8 = ttg.local_alloc {allocation.offset = 16640 : i32, xpu.tile_layout = #cluster1} : () -> !ttg.memdesc<64x8xf32, #shared, #smem, mutable>
+pack-error.txt:12  invalid element type in packLLElements. Expected '!llvm.ptr<2>' but got '!llvm.ptr'

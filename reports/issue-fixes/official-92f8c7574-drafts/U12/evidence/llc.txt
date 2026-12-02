@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "llvm19_toolchain.py", line 885, in llvm19_toolchain._llc_with_uram16_retry
+  File "<env>/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['<run>/rt-ir/triton/backends/xpu/llvm19/bin/llc', '/tmp/tmpn34ttgfa/kernel.ll', '--mtriple=xpu86-baidu-none-gnu', '--mcpu=xpu86', '-O2', '--xpu-ensure-ieee754-semantic', '-filetype=asm', '-o', '/tmp/tmpn34ttgfa/kernel.s']' returned non-zero exit status 1.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<run>/compile_ir.py", line 89, in compile_one
+    result = triton.compile(ASTSource(kernel, sig, constexprs=const, attrs=attrs), target=target, options=vars(parsed))
+  File "<run>/rt-ir/triton/compiler/compiler.py", line 435, in compile
+    cur_module = run_stage(ext, compile_ir, cur_module)
+  File "<run>/rt-ir/triton/compiler/compiler.py", line 349, in run_stage
+    next_module = compile_ir(module, metadata)
+  File "<run>/rt-ir/triton/backends/xpu/compiler.py", line 914, in <lambda>
+    stages["elf"] = lambda src, metadata: self.make_elf(src, metadata, options)
+  File "<run>/rt-ir/triton/backends/xpu/compiler.py", line 825, in make_elf
+    ret_asm = llvm19_toolchain.llir_to_asm(ir_text, "xpu", triple, proc, extra_args=llc_extra)
+  File "llvm19_toolchain.py", line 976, in llvm19_toolchain.llir_to_asm
+  File "llvm19_toolchain.py", line 999, in llvm19_toolchain.llir_to_asm
+  File "llvm19_toolchain.py", line 890, in llvm19_toolchain._llc_with_uram16_retry
+RuntimeError: llc (LLVM 19) failed:
+<run>/rt-ir/triton/backends/xpu/llvm19/bin/llc: error: unable to get target for 'xpu86-baidu-none-gnu', see --version and --triple.

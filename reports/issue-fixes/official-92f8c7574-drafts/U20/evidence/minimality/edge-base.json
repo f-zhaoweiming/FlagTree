@@ -1,0 +1,31 @@
+{
+  "id": "U20",
+  "phase": "readable-base",
+  "exit": 0,
+  "physical_card": 7,
+  "script_sha256": "e458a28f7e7d55a9597fee3e7474652858401323f7fad6c6b7d270716f1f01ea",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": [
+    {
+      "bias": 1000.0,
+      "bad": 0,
+      "max_abs": 0.00022993504477009097
+    },
+    {
+      "bias": 4096.0,
+      "bad": 62114,
+      "max_abs": 0.036877349062209186
+    },
+    {
+      "bias": 65536.0,
+      "bad": 65536,
+      "max_abs": 0.05871049014362173
+    }
+  ],
+  "tutorial_sha256": "0e9802eb7d74999fb2da70fddf9ca86bea954da5bdbd1b699a58edd686d9166c"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "D03",
+  "phase": "grid-full",
+  "exit": 0,
+  "physical_card": 7,
+  "script_sha256": "4807983e091ed18e5c592b904becd08a4f3c0efdb0eb7cddc4df61929f972286",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "666d566eaffc40e1eccda95027780a64d6bfd823ec83bd3de47d7f1f9bbe722b",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "probe": null,
+  "stdout": ".                                                                        [100%]\n1 passed in 3.21s\n"
+}

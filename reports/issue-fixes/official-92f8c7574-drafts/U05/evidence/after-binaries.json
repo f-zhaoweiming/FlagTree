@@ -1,0 +1,26 @@
+[
+  {
+    "file": "7CM5TWGLVHP2A25QGR2E5CMSB2OUX2QLQ5MEJRXRFU633DGKT4JQ/_local.xpubin",
+    "sha256": "2c046aa2724b089e4baf5990aeb15aa07715cfc553bebd4420414b7faecba81c",
+    "bytes": 2584,
+    "assembly_sha256": "4be99c84a826deb184a9ed28efc98c8b21ac5917030922b70165d926c9e131db"
+  },
+  {
+    "file": "KYCALDOWEFSRX2QBCGJAWWS3VRIWADSHFR7EZZX65SLSVYVQ472A/_local.xpubin",
+    "sha256": "aefd2da1407df95ac3a3411a129690b18ef9e782a8bd7796acfad4cbe9cb3455",
+    "bytes": 1544,
+    "assembly_sha256": "b730e6bf25fc5771dd10c685b87cded8355e5dc1defcdace2ec252ad675c536d"
+  },
+  {
+    "file": "YJPTQQ3YOHI6JOAEDDUGMRSS6WJKMIQUT5JC4ARK73AEY3YD5R6A/_regular.xpubin",
+    "sha256": "f2a44a9ebb4259890c3f34661b94fe240393eab30f85255edc4320fd22c3d111",
+    "bytes": 1136,
+    "assembly_sha256": "74816b513c23d4822a2f518917237fe11141ee1a904158ffef0712a386bd0107"
+  },
+  {
+    "file": "ZNBCTQRKQHNLSNOXEJEQDB3S5HLC62D5QMMV3ZNNHDTTB4FOYYZA/_regular.xpubin",
+    "sha256": "f2a44a9ebb4259890c3f34661b94fe240393eab30f85255edc4320fd22c3d111",
+    "bytes": 1136,
+    "assembly_sha256": "74816b513c23d4822a2f518917237fe11141ee1a904158ffef0712a386bd0107"
+  }
+]

@@ -15,7 +15,11 @@ _LOCK = threading.RLock()
 
 
 def is_p800(value):
-    if value.device.type != "cuda":
+    return is_p800_device(value.device)
+
+
+def is_p800_device(device):
+    if device.type != "cuda":
         return False
     from triton.runtime import driver
     import torch
@@ -23,7 +27,7 @@ def is_p800(value):
     cls = type(active)
     if cls.__module__ != "triton.backends.xpu.driver" or cls.__name__ != "XPUDriver":
         return False
-    with torch.cuda.device(value.device):
+    with torch.cuda.device(device):
         target = active.get_current_target()
     # The report P800 identifies itself as XPU architecture 3, warp_size=1.
     # Other XPU generations need their own validation, not a CUDA-alias guess.

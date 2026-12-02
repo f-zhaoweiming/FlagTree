@@ -1,5 +1,6 @@
 """Frozen inference tensors are mutable without a PyTorch version counter."""
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -69,6 +70,33 @@ class ParameterCacheTests(unittest.TestCase):
                                  GroupedProjectionPack(lambda x: x, [(0,)])]:
                         with self.assertRaisesRegex(RuntimeError, 'frozen Parameters'):
                             pack(value)
+
+    @unittest.skipUnless(torch.cuda.is_available(), 'requires device streams')
+    def test_multiple_consumers_and_partial_pack_refresh(self):
+        weights = [self.parameter('cuda', False, i + 1.) for i in range(2)]
+        pack = _ParameterPack(lambda x, y: x + y, [0, 1], transform=pack_column_major)
+        calls = []
+        original = torch.Tensor.record_stream
+
+        def record(tensor, stream):
+            calls.append((tensor.data_ptr(), stream.cuda_stream))
+            return original(tensor, stream)
+
+        consumer = torch.cuda.Stream()
+        with patch.object(torch.Tensor, 'record_stream', record):
+            pack(*weights)
+            with torch.cuda.stream(consumer):
+                first = pack(*weights)
+                registered = len(calls)
+                pack(*weights)
+                self.assertEqual(len(calls), registered)
+                weights[0].add_(4.)
+                updated = pack(*weights)
+            observed = pack(*weights)
+        consumer.synchronize()
+        self.assertGreaterEqual(registered, 2)
+        for value, expected in ((first, 3.), (updated, 7.), (observed, 7.)):
+            torch.testing.assert_close(value.cpu(), torch.full((8, 16), expected))
 
 
 if __name__ == '__main__':

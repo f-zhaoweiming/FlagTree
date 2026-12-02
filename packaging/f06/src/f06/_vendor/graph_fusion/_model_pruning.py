@@ -151,6 +151,22 @@ def validate_survivors(candidates, *, validation_inputs, validate, record):
     return False
 
 
+def add_survivor(candidates, name, parent, *, resource, validation_inputs, validate, parent_checks, recovery):
+    """Prepare the parent before looking up an optional resource specialization."""
+    if resource is None:
+        candidates.append((name, parent))
+        return
+    if not parent._f06_audit:
+        validate_survivors([(name, parent)], validation_inputs=validation_inputs,
+                           validate=validate, record=parent_checks)
+    variants = parent._f06_resource_variants()
+    candidate_name = name + '__' + resource
+    if resource in variants:
+        candidates.append((candidate_name, variants[resource]))
+    else:
+        recovery.setdefault('unavailable', []).append(candidate_name)
+
+
 class ModelPruner:
     def __init__(self, record, *, policies, resource_policy='auto', progress=None):
         self.record = record

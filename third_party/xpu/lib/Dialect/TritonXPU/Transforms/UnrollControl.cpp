@@ -2268,9 +2268,12 @@ public:
             if (auto tensorTy =
                     dyn_cast<RankedTensorType>(loadOp.getPtr().getType())) {
               auto shape = tensorTy.getShape();
-              bool isOuter = (shape.size() == 2 && shape.back() == 1);
-              if (!isOuter && !loadOp.getSVOpt()) {
+              bool singleColumn = (shape.size() == 2 && shape.back() == 1);
+              if (!singleColumn && !loadOp.getSVOpt()) {
                 insertIndex(newOp, idxVar);
+                if (!isOuter && loadOp.getTensorColSize() > 0 && !loadOp.getIsDiscrete() &&
+                    !isa<VectorType>(getElementTypeOrSelf(loadOp.getType())))
+                  stampSliceGeometry(newOp, iterNum);
               }
             }
           })
@@ -2806,6 +2809,26 @@ public:
           if (willTile) {
             auto lmPtr = loadOp.getPtr();
             if (auto gm2lmOp = findDefOpBwd<triton::xpu::GM2LMOp>(lmPtr)) {
+              // An exact predicate gathers into one LM slot per logical lane,
+              // including rows materialized by local reuse. GM address deltas
+              // index a contiguous GM window, not this lane-ordered buffer.
+              if (lmPtr == gm2lmOp.getResult() && gm2lmOp.getLen() &&
+                  getElementTypeOrSelf(gm2lmOp.getLen()).isInteger(1)) {
+                loadOp.setIsDiscrete(false);
+                loadOp.setStride(1);
+                continue;
+              }
+              // The exact unmasked transfer writes one LM slot per logical
+              // lane. Adding the GM gather offset here would index those
+              // compact slots for a second time.
+              if (lmPtr == gm2lmOp.getResult() && !gm2lmOp.getLen() &&
+                  gm2lmOp.getHandwrittenOffsetState() && gm2lmOp.getRowLen() > 0) {
+                gm2lmOp->setAttr("offsetState", builder.getSI32IntegerAttr(
+                    static_cast<int32_t>(OffsetState::Continuous)));
+                loadOp.setIsDiscrete(false);
+                loadOp.setStride(1);
+                continue;
+              }
               auto gmPtrOp = findDefOpBwd<triton::AddPtrOp>(gm2lmOp.getPtr());
               auto offset = gmPtrOp.getOffset();
               auto newLmPtr = builder.create<triton::AddPtrOp>(

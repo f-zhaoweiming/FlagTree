@@ -540,6 +540,636 @@ struct LoadStoreConversionBase {
     return 0;
   }
 
+  // A row can remain locally contiguous with an unknown pitch or a mask.
+  // Use the surviving row length to propose packet boundaries;
+  // emitExactMaskedTransfer still checks both pointer views and the predicate.
+  unsigned getMaskedDMARun(Value ptr, int64_t rowLen, size_t packetSize) const {
+    unsigned axisRun = getContiguity(ptr);
+    if (rowLen > 1 && static_cast<uint64_t>(rowLen) < packetSize &&
+        (axisRun <= 1 || static_cast<uint64_t>(rowLen) < axisRun))
+      return static_cast<unsigned>(rowLen);
+    return axisRun;
+  }
+
+  enum class RowStep { Unknown, Uniform, Unit };
+
+  struct RowForm {
+    RowStep step = RowStep::Unknown;
+    bool aligned = false; // offset at the first lane is divisible by width
+  };
+
+  static std::optional<APInt> integerSplat(Value value) {
+    auto constant = value.getDefiningOp<arith::ConstantOp>();
+    if (constant)
+      if (auto dense = dyn_cast<DenseIntElementsAttr>(constant.getValue()))
+        if (dense.isSplat())
+          return dense.getSplatValue<APInt>();
+    return std::nullopt;
+  }
+
+  // Classify a tensor offset on [i, i+width), for nonnegative, width-aligned i.
+  // Division by a positive multiple of width is constant on this interval,
+  // and remainder advances by one. Track alignment separately: modular unit
+  // stride alone would allow a row to cross the GEP's signed index boundary.
+  static RowForm analyzeRow(Value value, Value index, unsigned width,
+                            llvm::DenseMap<Value, RowForm> &cache) {
+    if (value == index)
+      return {RowStep::Unit, true};
+    if (auto it = cache.find(value); it != cache.end())
+      return it->second;
+    Operation *op = value.getDefiningOp();
+    RowForm form;
+    if (auto c = integerSplat(value)) {
+      form = {RowStep::Uniform, c->getZExtValue() % width == 0};
+    } else if (op && isa<triton::SplatOp>(op)) {
+      form.step = RowStep::Uniform;
+    } else if (op && isa<arith::AddIOp, arith::SubIOp, arith::MulIOp,
+                         arith::DivSIOp, arith::DivUIOp, arith::RemSIOp,
+                         arith::RemUIOp>(op)) {
+      Value lhs = op->getOperand(0), rhs = op->getOperand(1);
+      RowForm a = analyzeRow(lhs, index, width, cache);
+      RowForm b = analyzeRow(rhs, index, width, cache);
+      bool remainder = isa<arith::RemSIOp, arith::RemUIOp>(op);
+      bool sum = isa<arith::AddIOp, arith::SubIOp>(op);
+      if (isa<arith::MulIOp>(op))
+        form.aligned = a.aligned || b.aligned;
+      else if (sum || remainder)
+        form.aligned = a.aligned && b.aligned;
+
+      if (a.step == RowStep::Uniform && b.step == RowStep::Uniform)
+        form.step = RowStep::Uniform;
+      else if ((sum && a.step == RowStep::Unit && b.step == RowStep::Uniform) ||
+               (isa<arith::AddIOp>(op) && a.step == RowStep::Uniform &&
+                b.step == RowStep::Unit))
+        form.step = RowStep::Unit;
+      else if (lhs == index &&
+               (remainder || isa<arith::DivSIOp, arith::DivUIOp>(op))) {
+        auto d = integerSplat(rhs);
+        if (d && d->isStrictlyPositive() && b.aligned)
+          form.step = remainder ? RowStep::Unit : RowStep::Uniform;
+      }
+    }
+    return cache[value] = form;
+  }
+
+  // Rebuild the matched elementwise integer expression for one lane. This
+  // keeps all exceptional addresses inside one loop, off the bulk path.
+  static Value scalarRowOffset(Value value, ConversionPatternRewriter &rewriter,
+                               llvm::DenseMap<Value, Value> &values) {
+    if (auto it = values.find(value); it != values.end())
+      return it->second;
+    Operation *op = value.getDefiningOp();
+    Location loc = op->getLoc();
+    Value result;
+    if (auto c = integerSplat(value)) {
+      result = i32_val(c->getZExtValue());
+    } else if (auto splat = dyn_cast<triton::SplatOp>(op)) {
+      result = rewriter.getRemappedValue(splat.getSrc());
+    } else {
+      // analyzeRow accepts binary integer arithmetic only. Copy its attributes
+      // (including any overflow flags) and let normal scalar lowering apply.
+      OperationState state(loc, op->getName());
+      for (Value operand : op->getOperands())
+        state.addOperands(scalarRowOffset(operand, rewriter, values));
+      state.addTypes(rewriter.getI32Type());
+      state.addAttributes(op->getAttrs());
+      result = rewriter.create(state)->getResult(0);
+    }
+    return values[value] = result;
+  }
+
+  static bool consecutiveI32Lanes(ArrayRef<Value> lanes) {
+    DMAIndexForm base;
+    for (auto [i, lane] : llvm::enumerate(lanes)) {
+      Value index = resolveDMAValue(lane);
+      if (!index.getType().isInteger(32))
+        return false;
+      DMAIndexForm form;
+      unsigned budget = 256;
+      collectDMAIndex(index, 1, form, budget);
+      if (!i) {
+        base = form;
+      } else if (form.terms != base.terms ||
+                 uint32_t(form.constant - base.constant) != i) {
+        return false;
+      }
+    }
+    return !lanes.empty();
+  }
+
+  // Find a lane index for which the offset is aligned and has unit step
+  // throughout a row. A rowLen hint alone cannot prove this for a gather.
+  static Value findRowIndex(Value offset, unsigned width) {
+    SmallVector<Value> pending{offset};
+    llvm::SmallDenseSet<Value, 16> seen;
+    while (!pending.empty()) {
+      Value v = pending.pop_back_val();
+      if (!seen.insert(v).second)
+        continue;
+      Operation *op = v.getDefiningOp();
+      if (!op || op->getNumOperands() != 2)
+        continue;
+      if (isa<arith::RemSIOp, arith::RemUIOp>(op)) {
+        Value index = op->getOperand(0);
+        llvm::DenseMap<Value, RowForm> cache;
+        RowForm row = analyzeRow(offset, index, width, cache);
+        if (row.step == RowStep::Unit && row.aligned)
+          return index;
+      }
+      if (isa<arith::AddIOp, arith::SubIOp, arith::MulIOp>(op))
+        llvm::append_range(pending, op->getOperands());
+    }
+    return {};
+  }
+
+  bool emitUnmaskedRowLoad(ConversionPatternRewriter &rewriter,
+                           triton::xpu::GM2LMOp op, ArrayRef<Value> gm,
+                           ArrayRef<Value> lm, unsigned bytes) const {
+    auto ptr = op.getPtr().getDefiningOp<triton::AddPtrOp>();
+    int64_t width = op.getRowLen();
+    if (!ptr || !op.getBufPtr() ||
+        !op.getBufPtr().getDefiningOp<triton::xpu::AllocaOp>() ||
+        op.getAtomicSim() || width < 2 || !llvm::isPowerOf2_64(width) ||
+        gm.size() % width || lm.size() < gm.size())
+      return false;
+    auto base = ptr.getPtr().getDefiningOp<triton::SplatOp>();
+    auto ty = dyn_cast<RankedTensorType>(ptr.getOffset().getType());
+    if (!base || !ty || ty.getRank() != 1 || !ty.getElementType().isInteger(32))
+      return false;
+    Type elem = cast<triton::PointerType>(base.getSrc().getType()).getPointeeType();
+    auto localTy = dyn_cast<triton::PointerType>(getElementTypeOrSelf(op.getBufPtr().getType()));
+    if (!localTy || localTy.getPointeeType() != elem || !elem.isIntOrFloat() ||
+        elem.getIntOrFloatBitWidth() != bytes * 8)
+      return false;
+    Value index = findRowIndex(ptr.getOffset(), width);
+    if (!index || index.getType() != ty)
+      return false;
+    Value converted = rewriter.getRemappedValue(index);
+    if (!converted)
+      return false;
+    Location loc = op.getLoc();
+    auto lanes = unpackLLElements(loc, converted, rewriter);
+    if (lanes.size() != gm.size() || !consecutiveI32Lanes(lanes))
+      return false;
+
+    // AllocaOp lowers to GEP(base, lane) for every local slot. On the
+    // nonnegative, aligned interval the tensor proof applies to each GM row.
+    // A shifted, negative or wrapped packet uses the exact scalar expression.
+    MLIRContext *ctx = rewriter.getContext();
+    Value first = lanes.front(), last = lanes.back(), zero = i32_val(0);
+    Value valid = and_(icmp_sge(first, zero), icmp_sge(last, first));
+    valid = and_(valid, icmp_eq(and_(first, i32_val(width - 1)), zero));
+    Block *entry = rewriter.getInsertionBlock();
+    Block *done = rewriter.splitBlock(entry, rewriter.getInsertionPoint());
+    Block *rows = rewriter.createBlock(done);
+    Block *slow = rewriter.createBlock(done, TypeRange{i32_ty}, {loc});
+    rewriter.setInsertionPointToEnd(entry);
+    rewriter.create<LLVM::CondBrOp>(loc, valid, rows, ValueRange{}, slow,
+                                    ValueRange{zero});
+    rewriter.setInsertionPointToEnd(rows);
+    for (size_t i = 0; i < gm.size(); i += width)
+      createGM2LMOp(rewriter, ctx, loc, gm[i], lm[i], zero,
+                    i32_val(width * bytes));
+    rewriter.create<LLVM::BrOp>(loc, done);
+    rewriter.setInsertionPointToEnd(slow);
+    Value lane = slow->getArgument(0);
+    llvm::DenseMap<Value, Value> scalars;
+    scalars[index] = add(first, lane);
+    Value at = scalarRowOffset(ptr.getOffset(), rewriter, scalars);
+    Value src = gep(ptr_ty(ctx, 1), elem, rewriter.getRemappedValue(base.getSrc()), at);
+    Value dst = gep(ptr_ty(ctx, 0), elem, lm.front(), lane);
+    createGM2LMOp(rewriter, ctx, loc, src, dst, zero, i32_val(bytes));
+    Value next = add(lane, i32_val(1));
+    rewriter.create<LLVM::CondBrOp>(loc, icmp_eq(next, i32_val(gm.size())),
+                                    done, ValueRange{}, slow, ValueRange{next});
+    rewriter.setInsertionPointToStart(done);
+    return true;
+  }
+
+  // Match the *actual* lowered predicate lanes, including their order. A
+  // splatted RHS at tensor level guarantees a common bound. Intervals which
+  // wrap or start at a negative index are handled by the original predicates.
+  static bool consecutiveMaskIndices(ArrayRef<Value> mask, LLVM::ICmpOp pred,
+                                     Value &first, Value &last) {
+    Value bound = resolveDMAValue(pred.getRhs());
+    auto constantBound = constantDMAIndex(bound);
+    SmallVector<Value> indices;
+    for (Value lane : mask) {
+      auto cmp = resolveDMAValue(lane).getDefiningOp<LLVM::ICmpOp>();
+      if (!cmp || cmp.getPredicate() != pred.getPredicate())
+        return false;
+      Value rhs = resolveDMAValue(cmp.getRhs());
+      if (rhs != bound && (!constantBound || constantDMAIndex(rhs) != constantBound))
+        return false;
+      Value index = resolveDMAValue(cmp.getLhs());
+      indices.push_back(index);
+    }
+    if (!consecutiveI32Lanes(indices))
+      return false;
+    first = indices.front();
+    last = indices.back();
+    return true;
+  }
+
+  // Direct linear addresses under a prefix mask need at most one DMA when
+  // neither the signed GEP index nor the comparison interval wraps. Keep
+  // exceptional lane addresses in a loop, avoiding a live LM pointer per lane.
+  bool emitLinearPrefixDMA(ConversionPatternRewriter &rewriter, Location loc,
+                           Value ptr, Value local, Value len, ArrayRef<Value> gm,
+                           ArrayRef<Value> lm, ArrayRef<Value> mask,
+                           unsigned bytes, bool toLocal) const {
+    auto addPtr = ptr.getDefiningOp<triton::AddPtrOp>();
+    auto cmp = len.getDefiningOp<arith::CmpIOp>();
+    if (!addPtr || !cmp || !local ||
+        !local.getDefiningOp<triton::xpu::AllocaOp>() || gm.size() < 4 ||
+        gm.size() != mask.size() || gm.size() != lm.size() ||
+        addPtr.getOffset() != cmp.getLhs() ||
+        (cmp.getPredicate() != arith::CmpIPredicate::slt &&
+         cmp.getPredicate() != arith::CmpIPredicate::ult))
+      return false;
+    auto base = addPtr.getPtr().getDefiningOp<triton::SplatOp>();
+    auto layout = dyn_cast<RankedTensorType>(ptr.getType());
+    auto localTy = dyn_cast<RankedTensorType>(local.getType());
+    auto limit = cmp.getRhs();
+    if (!base || !layout || layout.getRank() != 1 || !localTy ||
+        localTy.getEncoding() != layout.getEncoding() ||
+        localTy.getShape() != layout.getShape() ||
+        !getElementTypeOrSelf(cmp.getLhs().getType()).isInteger(32) ||
+        (!limit.getDefiningOp<triton::SplatOp>() && !integerSplat(limit)))
+      return false;
+    Type elem = cast<triton::PointerType>(layout.getElementType()).getPointeeType();
+    if (!elem.isIntOrFloat() || elem.getIntOrFloatBitWidth() != bytes * 8 ||
+        cast<triton::PointerType>(localTy.getElementType()).getPointeeType() != elem)
+      return false;
+    auto pred = resolveDMAValue(mask.front()).getDefiningOp<LLVM::ICmpOp>();
+    bool isSigned = cmp.getPredicate() == arith::CmpIPredicate::slt;
+    Value first, last;
+    if (!pred || pred.getPredicate() != (isSigned ? LLVM::ICmpPredicate::slt
+                                                  : LLVM::ICmpPredicate::ult) ||
+        !consecutiveMaskIndices(mask, pred, first, last))
+      return false;
+    auto *ctx = rewriter.getContext();
+    Value zero = i32_val(0), size = i32_val(gm.size());
+    Value bound = pred.getRhs();
+    Value ordered = icmp_sle(first, last);
+    if (!isSigned)
+      ordered = and_(ordered, icmp_ule(first, last));
+    auto transfer = [&](Value global, Value slot, Value n) {
+      if (toLocal)
+        createGM2LMOp(rewriter, ctx, loc, global, slot, zero, n);
+      else
+        createLM2GMOp(rewriter, ctx, loc, slot, global, zero, n);
+    };
+    Block *entry = rewriter.getInsertionBlock();
+    Block *done = rewriter.splitBlock(entry, rewriter.getInsertionPoint());
+    Block *check = rewriter.createBlock(done);
+    Block *bulk = rewriter.createBlock(done);
+    Block *slow = rewriter.createBlock(done, TypeRange{i32_ty}, {loc});
+    Block *active = rewriter.createBlock(done);
+    Block *next = rewriter.createBlock(done);
+    rewriter.setInsertionPointToEnd(entry);
+    rewriter.create<LLVM::CondBrOp>(loc, ordered, check, ValueRange{},
+                                    slow, ValueRange{zero});
+    rewriter.setInsertionPointToEnd(check);
+    rewriter.create<LLVM::CondBrOp>(loc, mask.front(), bulk, done);
+    rewriter.setInsertionPointToEnd(bulk);
+    Value count = select(mask.back(), size, sub(bound, first));
+    transfer(gm.front(), lm.front(), mul(count, i32_val(bytes)));
+    rewriter.create<LLVM::BrOp>(loc, done);
+    rewriter.setInsertionPointToEnd(slow);
+    Value lane = slow->getArgument(0);
+    Value index = add(first, lane);
+    Value valid = rewriter.create<LLVM::ICmpOp>(loc, pred.getPredicate(), index, bound);
+    rewriter.create<LLVM::CondBrOp>(loc, valid, active, next);
+    rewriter.setInsertionPointToEnd(active);
+    transfer(gep(ptr_ty(ctx, 1), elem, rewriter.getRemappedValue(base.getSrc()), index),
+             gep(ptr_ty(ctx, 0), elem, lm.front(), lane), i32_val(bytes));
+    rewriter.create<LLVM::BrOp>(loc, next);
+    rewriter.setInsertionPointToEnd(next);
+    Value step = add(lane, i32_val(1));
+    rewriter.create<LLVM::CondBrOp>(loc, icmp_eq(step, size), done, ValueRange{},
+                                    slow, ValueRange{step});
+    rewriter.setInsertionPointToStart(done);
+    return true;
+  }
+
+  // (index / run) [% period] broadcasts one element to each run of lanes.
+  // With a nonnegative, ordered prefix, the distinct offsets form at most two
+  // contiguous spans in traversal order, even when the period repeats.
+  struct QuotientRun {
+    unsigned length;
+    unsigned period;
+  };
+
+  static std::optional<QuotientRun> matchQuotientRun(Value offset, Value index) {
+    unsigned period = 0;
+    Operation *op = offset.getDefiningOp();
+    if (op && isa<arith::RemSIOp, arith::RemUIOp>(op)) {
+      auto modulus = integerSplat(op->getOperand(1));
+      if (!modulus || !modulus->isStrictlyPositive())
+        return std::nullopt;
+      period = modulus->getZExtValue();
+      op = op->getOperand(0).getDefiningOp();
+    }
+    if (!op || !isa<arith::DivSIOp, arith::DivUIOp>(op) ||
+        op->getOperand(0) != index)
+      return std::nullopt;
+    auto divisor = integerSplat(op->getOperand(1));
+    if (!divisor || !divisor->isStrictlyPositive() || divisor->isOne())
+      return std::nullopt;
+    return QuotientRun{unsigned(divisor->getZExtValue()), period};
+  }
+
+  // Only rebuild elementwise integer addressing. Keep values with memory
+  // effects, casts, or a different lane mapping on the existing exact path.
+  static bool canRebuildRow(Value value, Value index,
+                            llvm::DenseMap<Value, bool> &cache) {
+    if (value == index)
+      return true;
+    if (auto it = cache.find(value); it != cache.end())
+      return it->second;
+    Operation *op = value.getDefiningOp();
+    if (integerSplat(value) || (op && isa<triton::SplatOp>(op)))
+      return true;
+    return cache[value] =
+        op && isa<arith::AddIOp, arith::SubIOp, arith::MulIOp, arith::DivSIOp,
+                  arith::DivUIOp, arith::RemSIOp, arith::RemUIOp>(op) &&
+        canRebuildRow(op->getOperand(0), index, cache) &&
+        canRebuildRow(op->getOperand(1), index, cache);
+  }
+
+  void emitQuotientRun(ConversionPatternRewriter &rewriter, Location loc,
+                       QuotientRun run, Type elem, unsigned bytes, Value base,
+                       Value lm, Value first, Value count, Block *done) const {
+    MLIRContext *ctx = rewriter.getContext();
+    Value zero = i32_val(0), one = i32_val(1), divisor = i32_val(run.length);
+    Value firstGroup = udiv(first, divisor);
+    Value lastIndex = add(first, sub(count, one));
+    Value groups = add(sub(udiv(lastIndex, divisor), firstGroup), one);
+    Value source = firstGroup;
+    Value head = groups;
+    if (run.period) {
+      Value period = i32_val(run.period);
+      source = urem(firstGroup, period);
+      groups = smin(groups, period);
+      head = smin(groups, sub(period, source));
+    }
+    Value stride = i32_val(bytes);
+    createGM2LMOp(rewriter, ctx, loc, gep(ptr_ty(ctx, 1), elem, base, source),
+                  lm, zero, mul(head, stride));
+    if (run.period) {
+      Value tail = sub(groups, head);
+      createGuardedGM2LMOp(rewriter, ctx, loc, base,
+                           gep(ptr_ty(ctx, 0), elem, lm, head), zero,
+                           mul(tail, stride), icmp_ne(tail, zero));
+    }
+    createMfenceLMOp(rewriter, loc);
+
+    // Expand backwards in the destination. A compact source slot is never
+    // above its first consumer lane, so no store destroys a value still needed.
+    Block *entry = rewriter.getInsertionBlock();
+    Block *group = rewriter.createBlock(done, TypeRange{i32_ty}, {loc});
+    Block *fill = rewriter.createBlock(done, TypeRange{i32_ty}, {loc});
+    Block *next = rewriter.createBlock(done);
+    rewriter.setInsertionPointToEnd(entry);
+    rewriter.create<LLVM::BrOp>(loc, ValueRange{count}, group);
+    rewriter.setInsertionPointToEnd(group);
+    Value end = group->getArgument(0);
+    Value at = add(first, sub(end, one));
+    Value slot = sub(udiv(at, divisor), firstGroup);
+    if (run.period)
+      slot = urem(slot, i32_val(run.period));
+    Value value = rewriter.create<LLVM::LoadOp>(loc, elem,
+                      gep(ptr_ty(ctx, 0), elem, lm, slot));
+    Value begin = sub(end, smin(end, add(urem(at, divisor), one)));
+    rewriter.create<LLVM::BrOp>(loc, ValueRange{end}, fill);
+    rewriter.setInsertionPointToEnd(fill);
+    Value lane = sub(fill->getArgument(0), one);
+    rewriter.create<LLVM::StoreOp>(loc, value, gep(ptr_ty(ctx, 0), elem, lm, lane));
+    rewriter.create<LLVM::CondBrOp>(loc, icmp_eq(lane, begin), next,
+                                    ValueRange{}, fill, ValueRange{lane});
+    rewriter.setInsertionPointToEnd(next);
+    rewriter.create<LLVM::CondBrOp>(loc, icmp_eq(begin, zero), done,
+                                    ValueRange{}, group, ValueRange{begin});
+  }
+
+  // Only full, proven rows enter the bulk row path. A local alloca has a distinct
+  // contiguous slot per lane. Materialize reused rows there, so every user
+  // of the original buffer sees the same contents, including async consumers.
+  bool emitMaskedRowLoad(ConversionPatternRewriter &rewriter,
+                         triton::xpu::GM2LMOp op, ArrayRef<Value> gm,
+                         ArrayRef<Value> lm, ArrayRef<Value> mask,
+                         unsigned bytes) const {
+    auto layout = dyn_cast<RankedTensorType>(op.getPtr().getType());
+    auto addPtr = op.getPtr().getDefiningOp<triton::AddPtrOp>();
+    auto cmp = op.getLen().getDefiningOp<arith::CmpIOp>();
+    if (!layout || layout.getRank() != 1 || !addPtr || !cmp ||
+        !addPtr.getPtr().getDefiningOp<triton::SplatOp>() ||
+        !op.getBufPtr() || !op.getBufPtr().getDefiningOp<triton::xpu::AllocaOp>() ||
+        op.getAtomicSim() || mask.size() != gm.size() ||
+        (cmp.getPredicate() != arith::CmpIPredicate::slt &&
+         cmp.getPredicate() != arith::CmpIPredicate::ult))
+      return false;
+    Value index = cmp.getLhs(), bound = cmp.getRhs();
+    if (!getElementTypeOrSelf(index.getType()).isInteger(32) ||
+        addPtr.getOffset().getType() != index.getType())
+      return false;
+    if (!bound.getDefiningOp<triton::SplatOp>() && !integerSplat(bound))
+      return false;
+    Type elem = cast<triton::PointerType>(layout.getElementType()).getPointeeType();
+    auto local = dyn_cast<RankedTensorType>(op.getBufPtr().getType());
+    if (!local || cast<triton::PointerType>(local.getElementType()).getPointeeType() != elem ||
+        !elem.isIntOrFloat() || elem.getIntOrFloatBitWidth() != bytes * 8 ||
+        gm.size() < 4 || !llvm::isPowerOf2_64(gm.size()))
+      return false;
+    // Bound the number of runtime source comparisons and emitted fast blocks.
+    unsigned width = gm.size();
+    for (; width >= 2 && gm.size() / width <= 8; width /= 2) {
+      llvm::DenseMap<Value, RowForm> cache;
+      RowForm row = analyzeRow(addPtr.getOffset(), index, width, cache);
+      if (row.step == RowStep::Unit && row.aligned)
+        break;
+    }
+    auto run = matchQuotientRun(addPtr.getOffset(), index);
+    // A period divisible by the packet width preserves continuity when the
+    // first index is aligned. analyzeRow proves unit stride independently of
+    // the layout hint. Plain linear loads already have an interval lowering.
+    bool periodicPacket = width == gm.size() && op.getRowLen() >= width &&
+                          op.getRowLen() % width == 0;
+    bool hasRows = width >= 2 && gm.size() / width <= 8 &&
+                   (width != gm.size() || periodicPacket);
+    llvm::DenseMap<Value, bool> rebuildable;
+    bool gather = !run && !hasRows && op.getRowLen() <= 1 &&
+                  getContiguity(op.getPtr()) <= 1 &&
+                  addPtr.getOffset() != index &&
+                  canRebuildRow(addPtr.getOffset(), index, rebuildable);
+    if (!run && !hasRows && !gather)
+      return false;
+    auto pred = resolveDMAValue(mask.front()).getDefiningOp<LLVM::ICmpOp>();
+    auto kind = cmp.getPredicate() == arith::CmpIPredicate::slt
+                    ? LLVM::ICmpPredicate::slt : LLVM::ICmpPredicate::ult;
+    Value first, last;
+    if (!pred || pred.getPredicate() != kind ||
+        !consecutiveMaskIndices(mask, pred, first, last))
+      return false;
+
+    Location loc = op.getLoc();
+    MLIRContext *ctx = rewriter.getContext();
+    Value limit = pred.getRhs();
+    auto ptr = addPtr.getPtr().getDefiningOp<triton::SplatOp>();
+    Value base = rewriter.getRemappedValue(ptr.getSrc());
+    Value zero = i32_val(0);
+    Value ordered = rewriter.create<LLVM::ICmpOp>(
+        loc, cmp.getPredicate() == arith::CmpIPredicate::slt
+                 ? LLVM::ICmpPredicate::sle : LLVM::ICmpPredicate::ule,
+        first, last);
+    Value full = and_(ordered, and_(icmp_sge(first, zero), icmp_sge(last, zero)));
+    if (gather) {
+      full = and_(full, mask.back());
+    } else if (!run) {
+      Value aligned = icmp_eq(and_(first, i32_val(width - 1)), zero);
+      full = and_(full, and_(aligned, mask.back()));
+    }
+    Block *entry = rewriter.getInsertionBlock();
+    Block *done = rewriter.splitBlock(entry, rewriter.getInsertionPoint());
+    Block *check = rewriter.createBlock(done);
+    Block *bulk = rewriter.createBlock(done);
+    Block *partial = rewriter.createBlock(done);
+    rewriter.setInsertionPointToEnd(entry);
+    // An ordered prefix mask with a false first lane is empty.
+    Value empty = and_(ordered, xor_(mask.front(), int_val(1, 1)));
+    rewriter.create<LLVM::CondBrOp>(loc, empty, done, check);
+    rewriter.setInsertionPointToEnd(check);
+    rewriter.create<LLVM::CondBrOp>(loc, full, bulk, partial);
+    rewriter.setInsertionPointToEnd(bulk);
+    if (run) {
+      Value count = select(mask.back(), i32_val(gm.size()), sub(limit, first));
+      emitQuotientRun(rewriter, loc, *run, elem, bytes, base, lm.front(), first,
+                      count, done);
+    } else if (gather) {
+      // A gather may still be contiguous for this packet. Stop at its first
+      // gap. Keeping this proof and the scalar fallback in loops avoids a
+      // packet's worth of live 64-bit pointers across each DMA.
+      llvm::DenseMap<Value, Value> scalars;
+      scalars[index] = first;
+      Value offset = scalarRowOffset(addPtr.getOffset(), rewriter, scalars);
+      Value start = sext(i64_ty, offset);
+      Block *probe = rewriter.createBlock(done, TypeRange{i32_ty}, {loc});
+      Block *tick = rewriter.createBlock(done);
+      Block *transfer = rewriter.createBlock(done);
+      rewriter.setInsertionPointToEnd(bulk);
+      rewriter.create<LLVM::BrOp>(loc, ValueRange{i32_val(1)}, probe);
+      rewriter.setInsertionPointToEnd(probe);
+      Value lane = probe->getArgument(0);
+      scalars.clear();
+      scalars[index] = add(first, lane);
+      Value actual = scalarRowOffset(addPtr.getOffset(), rewriter, scalars);
+      Value expected = add(start, zext(i64_ty, lane));
+      rewriter.create<LLVM::CondBrOp>(loc, icmp_eq(sext(i64_ty, actual), expected),
+                                      tick, partial);
+      rewriter.setInsertionPointToEnd(tick);
+      Value step = add(lane, i32_val(1));
+      auto latch = rewriter.create<LLVM::CondBrOp>(
+          loc, icmp_eq(step, i32_val(gm.size())), transfer, ValueRange{},
+          probe, ValueRange{step});
+      // This first-gap search needs scalar early exit. Vectorizing the probe
+      // also forms vector div/rem pairs which XPU cannot select.
+      auto noVector = LLVM::LoopVectorizeAttr::get(
+          ctx, rewriter.getBoolAttr(true), {}, {}, {}, {}, {}, {});
+      latch.setLoopAnnotationAttr(LLVM::LoopAnnotationAttr::get(
+          ctx, {}, noVector, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}));
+      rewriter.setInsertionPointToEnd(transfer);
+      createGM2LMOp(rewriter, ctx, loc, gm.front(), lm.front(), zero,
+                    i32_val(gm.size() * bytes));
+      rewriter.create<LLVM::BrOp>(loc, done);
+    } else {
+      // A long source row can carry a whole packet even when only a
+      // smaller aligned divisor of its length is statically guaranteed.
+      // Prove adjacency at every proven subrow boundary on this packet.
+      if (width < gm.size() && op.getRowLen() >= static_cast<int64_t>(gm.size())) {
+        Value begin = ptrtoint(i64_ty, gm.front());
+        Value contiguous;
+        for (size_t i = width; i < gm.size(); i += width) {
+          Value adjacent = icmp_eq(ptrtoint(i64_ty, gm[i]),
+                                   add(begin, i64_val(i * bytes)));
+          contiguous = contiguous ? and_(contiguous, adjacent) : adjacent;
+        }
+        Block *whole = rewriter.createBlock(done);
+        Block *rows = rewriter.createBlock(done);
+        rewriter.setInsertionPointToEnd(bulk);
+        rewriter.create<LLVM::CondBrOp>(loc, contiguous, whole, rows);
+        rewriter.setInsertionPointToEnd(whole);
+        createGM2LMOp(rewriter, ctx, loc, gm.front(), lm.front(), zero,
+                      i32_val(gm.size() * bytes));
+        rewriter.create<LLVM::BrOp>(loc, done);
+        bulk = rows;
+        rewriter.setInsertionPointToEnd(bulk);
+      }
+      Value size = i32_val(width * bytes);
+      for (size_t i = 0; i < gm.size(); i += width) {
+        if (!i) {
+          createGM2LMOp(rewriter, ctx, loc, gm[i], lm[i], zero, size);
+          continue;
+        }
+        Value source = lm[0];
+        Value seen = icmp_eq(gm[i], gm[0]);
+        for (size_t j = width; j < i; j += width) {
+          Value same = icmp_eq(gm[i], gm[j]);
+          source = select(same, lm[j], source);
+          seen = or_(seen, same);
+        }
+        Block *reuse = rewriter.createBlock(done);
+        Block *fetch = rewriter.createBlock(done);
+        Block *next = rewriter.createBlock(done);
+        rewriter.setInsertionPointToEnd(bulk);
+        rewriter.create<LLVM::CondBrOp>(loc, seen, reuse, fetch);
+        Block *copy = rewriter.createBlock(next, TypeRange{i32_ty}, {loc});
+        rewriter.setInsertionPointToEnd(reuse);
+        createMfenceLMOp(rewriter, loc);
+        rewriter.create<LLVM::BrOp>(loc, ValueRange{zero}, copy);
+        rewriter.setInsertionPointToEnd(copy);
+        Value lane = copy->getArgument(0);
+        Value from = gep(ptr_ty(ctx, 0), elem, source, lane);
+        Value to = gep(ptr_ty(ctx, 0), elem, lm[i], lane);
+        Value local = rewriter.create<LLVM::LoadOp>(loc, elem, from);
+        rewriter.create<LLVM::StoreOp>(loc, local, to);
+        Value step = add(lane, i32_val(1));
+        rewriter.create<LLVM::CondBrOp>(loc, icmp_eq(step, i32_val(width)),
+                                        next, ValueRange{}, copy, ValueRange{step});
+        rewriter.setInsertionPointToEnd(fetch);
+        createGM2LMOp(rewriter, ctx, loc, gm[i], lm[i], zero, size);
+        rewriter.create<LLVM::BrOp>(loc, next);
+        bulk = next;
+        rewriter.setInsertionPointToEnd(bulk);
+      }
+      rewriter.create<LLVM::BrOp>(loc, done);
+    }
+    Block *test = rewriter.createBlock(done, TypeRange{i32_ty}, {loc});
+    Block *read = rewriter.createBlock(done);
+    Block *advance = rewriter.createBlock(done);
+    rewriter.setInsertionPointToEnd(partial);
+    rewriter.create<LLVM::BrOp>(loc, ValueRange{zero}, test);
+    rewriter.setInsertionPointToEnd(test);
+    Value lane = test->getArgument(0);
+    Value at = add(first, lane);
+    Value valid = rewriter.create<LLVM::ICmpOp>(loc, pred.getPredicate(), at, limit);
+    rewriter.create<LLVM::CondBrOp>(loc, valid, read, advance);
+    rewriter.setInsertionPointToEnd(read);
+    llvm::DenseMap<Value, Value> scalars;
+    scalars[index] = at;
+    Value offset = scalarRowOffset(addPtr.getOffset(), rewriter, scalars);
+    Value src = gep(ptr_ty(ctx, 1), elem, base, offset);
+    Value dst = gep(ptr_ty(ctx, 0), elem, lm.front(), lane);
+    createGM2LMOp(rewriter, ctx, loc, src, dst, zero, i32_val(bytes));
+    rewriter.create<LLVM::BrOp>(loc, advance);
+    rewriter.setInsertionPointToEnd(advance);
+    Value step = add(lane, i32_val(1));
+    rewriter.create<LLVM::CondBrOp>(loc, icmp_eq(step, i32_val(gm.size())),
+                                    done, ValueRange{}, test, ValueRange{step});
+    rewriter.setInsertionPointToStart(done);
+    return true;
+  }
+
   // Coalesce only after checking the actual predicate and both pointer views.
   // This does not infer a prefix from an arbitrary comparison or assume that
   // a fixed stride survives a modulo wrap. Partial/non-contiguous tiles retain
@@ -2162,6 +2792,19 @@ protected:
   bool isBf16Fast = false;
 };
 
+// One iteration reads a band of columns from each per-core LM row.
+static Value rowSliceSlotIndex(Location loc, Operation *op, Value loopIndex,
+                               unsigned i, ConversionPatternRewriter &rewriter) {
+  auto cols = op->getAttrOfType<IntegerAttr>("xpu.slice_cols");
+  unsigned sliceCols = std::max<unsigned>(cols.getValue().getZExtValue(), 1);
+  unsigned rowStride =
+      op->getAttrOfType<IntegerAttr>("xpu.row_stride").getValue().getZExtValue();
+  Value fixed = i32_val((i / sliceCols) * rowStride + i % sliceCols);
+  if (!loopIndex)
+    return fixed;
+  return add(fixed, mul(loopIndex, i32_val(sliceCols)));
+}
+
 struct XPULoadOpConversion : public ConvertOpToLLVMPattern<triton::xpu::LoadOp>,
                              public LoadStoreConversionBase {
   XPULoadOpConversion(LLVMTypeConverter &converter,
@@ -2343,7 +2986,15 @@ struct XPULoadOpConversion : public ConvertOpToLLVMPattern<triton::xpu::LoadOp>,
       Value endOffset = i32_val((ptrNumElems - 1) * absStride);
       lmBasePtr = gep(ptr_ty(ctx, 0), ptrElemScalarTy, lmBasePtr, endOffset);
     }
-    if (index && !op.getIsDiscrete()) {
+    // Packed scalar tiles use the same per-row slot geometry as TLE LM reads.
+    // Other transfer layouts retain their original stride and conversion rules.
+    bool useRowSlice = index && coreDealMultiRows && stride == 1 &&
+                       !isVectorized && !op.getIsDiscrete() &&
+                       op->hasAttr("xpu.slice_cols") &&
+                       op->hasAttr("xpu.row_stride");
+    if (useRowSlice) {
+      ptrNumElems = resNumElems;
+    } else if (index && !op.getIsDiscrete()) {
       ptrNumElems = resNumElems;
       // An indexed slice can contain an odd number of FP32 registers.
       // Packing two registers per BF16 memory vector must not round up
@@ -2544,8 +3195,10 @@ struct XPULoadOpConversion : public ConvertOpToLLVMPattern<triton::xpu::LoadOp>,
       } else {
         Value _lmBasePtr = bitcast(lmBasePtr, ptr_ty(ctx, 0));
         for (size_t elemIdx = 0; elemIdx < ptrNumElems; elemIdx++) {
-          Value elemPtr = gep(ptr_ty(ctx, 0), ptrElemScalarTy, _lmBasePtr,
-                              i32_val(elemIdx * stride));
+          Value slot = useRowSlice
+                           ? rowSliceSlotIndex(loc, op, llIndex, elemIdx, rewriter)
+                           : i32_val(elemIdx * stride);
+          Value elemPtr = gep(ptr_ty(ctx, 0), ptrElemScalarTy, _lmBasePtr, slot);
           Value loaded = load(ptrElemScalarTy, elemPtr);
           if (bf16Tofp32) {
             loaded =
@@ -2999,9 +3652,14 @@ struct XPUGM2LMOpConversion
       if ((predicates.size() != 1 && predicates.size() != llGMPtrs.size()) ||
           llLMPtrs.size() < llGMPtrs.size())
         return rewriter.notifyMatchFailure(op, "DMA predicate/pointer arity mismatch");
-      emitExactMaskedTransfer(rewriter, ctx, loc, llGMPtrs, llLMPtrs,
-                              predicates, (elemNbits + 7u) / 8u, true,
-                              getContiguity(ptr));
+      if ((op.getAtomicSim() ||
+           !emitLinearPrefixDMA(rewriter, loc, ptr, op.getBufPtr(), len, llGMPtrs,
+                                llLMPtrs, predicates, (elemNbits + 7u) / 8u, true)) &&
+          !emitMaskedRowLoad(rewriter, op, llGMPtrs, llLMPtrs, predicates,
+                             (elemNbits + 7u) / 8u))
+        emitExactMaskedTransfer(rewriter, ctx, loc, llGMPtrs, llLMPtrs,
+                                predicates, (elemNbits + 7u) / 8u, true,
+                                getMaskedDMARun(ptr, op.getRowLen(), llGMPtrs.size()));
       if (!async)
         createMfenceLMOp(rewriter, loc);
       rewriter.replaceOp(op, {resultStruct});
@@ -3036,6 +3694,26 @@ struct XPUGM2LMOpConversion
 
     OffsetState offsetState = static_cast<OffsetState>(op.getOffsetState());
     int32_t fixedStride = op.getFixedStride();
+    // A row hint describes the logical lanes. An outer offset can shift the
+    // physical row origin, or a projection can repeat addresses within a row.
+    // Verify the lowered addresses before combining these unmasked reads.
+    bool projectedRow = offsetState == OffsetState::Continuous &&
+                        op.getHandwrittenOffsetState() && op.getRowLen() > 0;
+    bool unknownRowPitch = offsetState == OffsetState::LocallyContinuous &&
+                           op.getRowStride() == -1;
+    if (!len && llGMPtrs.size() > 1 && (projectedRow || unknownRowPitch)) {
+      unsigned bytes = (elemNbits + 7u) / 8u;
+      if (!emitUnmaskedRowLoad(rewriter, op, llGMPtrs, llLMPtrs, bytes)) {
+        Value valid = int_val(1, 1);
+        emitExactMaskedTransfer(rewriter, ctx, loc, llGMPtrs, llLMPtrs,
+                                ArrayRef<Value>(valid), bytes, true,
+                                getMaskedDMARun(ptr, op.getRowLen(), llGMPtrs.size()));
+      }
+      if (!async)
+        createMfenceLMOp(rewriter, loc);
+      rewriter.replaceOp(op, {resultStruct});
+      return success();
+    }
     // Unmasked parameter loads can be continuous or have periodic gaps.
     // Reuse the exact transfer proof rather than one DMA per element.
     if (!len && offsetState == OffsetState::Unknown && fixedStride == INT32_MIN) {
@@ -3389,9 +4067,12 @@ struct XPULM2GMOpConversion
       if ((predicates.size() != 1 && predicates.size() != llPtrs.size()) ||
           lmBufPtrs.size() < llPtrs.size())
         return rewriter.notifyMatchFailure(op, "DMA predicate/pointer arity mismatch");
-      emitExactMaskedTransfer(rewriter, ctx, loc, llPtrs, lmBufPtrs,
-                              predicates, (elemNbits + 7u) / 8u, false,
-                              getContiguity(ptr));
+      if (op.getAtomicSim() ||
+          !emitLinearPrefixDMA(rewriter, loc, ptr, op.getBufPtr(), len, llPtrs,
+                               lmBufPtrs, predicates, (elemNbits + 7u) / 8u, false))
+        emitExactMaskedTransfer(rewriter, ctx, loc, llPtrs, lmBufPtrs,
+                                predicates, (elemNbits + 7u) / 8u, false,
+                              getMaskedDMARun(ptr, op.getRowLen(), llPtrs.size()));
       if (!async)
         createMfenceLMOp(rewriter, loc);
       rewriter.eraseOp(op);
@@ -5212,17 +5893,8 @@ static Value tleSlotIndex(Location loc, Operation *op, Value loopIndex,
     i %= bcastCols;
     perSlice = bcastCols;
   }
-  auto sliceColsAttr = op->getAttrOfType<IntegerAttr>("xpu.slice_cols");
-  auto rowStrideAttr = op->getAttrOfType<IntegerAttr>("xpu.row_stride");
-  if (sliceColsAttr && rowStrideAttr) {
-    unsigned sliceCols =
-        std::max<unsigned>(sliceColsAttr.getValue().getZExtValue(), 1);
-    unsigned rowStride = rowStrideAttr.getValue().getZExtValue();
-    Value fixed = i32_val((i / sliceCols) * rowStride + i % sliceCols);
-    if (!loopIndex)
-      return fixed;
-    return add(fixed, mul(loopIndex, i32_val(sliceCols)));
-  }
+  if (op->hasAttr("xpu.slice_cols") && op->hasAttr("xpu.row_stride"))
+    return rowSliceSlotIndex(loc, op, loopIndex, i, rewriter);
   if (!loopIndex)
     return i32_val(i);
   return add(mul(loopIndex, i32_val(perSlice)), i32_val(i));

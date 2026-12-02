@@ -17,12 +17,13 @@ for path in (src/'graph_fusion').iterdir():
 shutil.copyfile(src/'fusion.py',dest/'fusion.py')
 shutil.copyfile(REPO/'LICENSE',HERE/'LICENSE')
 files={str(p.relative_to(HERE/'src/f06')):hashlib.sha256(p.read_bytes()).hexdigest()
-       for p in sorted(dest.rglob('*')) if p.is_file() and '__pycache__' not in p.parts}
+       for p in sorted(dest.rglob('*')) if p.is_file() and p.suffix in ('.py', '.c', '.xpu')
+       and '__pycache__' not in p.parts}
 version=re.search(r"__version__ = '([^']+)'",(HERE/'src/f06/__init__.py').read_text())[1]
 record={'version':version,'source':'F06 sources with whole-graph Inductor scheduling and validated host-latency selection',
         'requirements':['P800 KL3, validated XPU-enabled Torch 2.9/Python 3.10 runtime',
                         'FlagTree XPU backend with TLE, XPU toolchain and matching runtime',
-                        'Existing v51e LLVM/codegen fixes are external prerequisites; this wheel does not replace vendor binaries'],
+                        'FlagTree v51e with packed predicate-DMA local loads for strided FP32 reductions'],
         'files':files}
 (HERE/'src/f06/manifest.json').write_text(json.dumps(record,indent=2)+'\n')
 print('Prepared',len(files),'bundled source files')

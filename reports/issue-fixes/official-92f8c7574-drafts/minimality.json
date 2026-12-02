@@ -1,0 +1,383 @@
+{
+  "base_commit": "92f8c7574fafe47bc8ff49294183d5168e01de11",
+  "index_sha256": "862ef6375426a251d42ca7bee2f4c7cc57c472c853ced9eac19659ff4f099fce",
+  "reviews": {
+    "D03": {
+      "initial": [
+        {
+          "added": 12,
+          "removed": 5,
+          "path": "third_party/xpu/python/triton/runtime/jit.py",
+          "kind": "实现"
+        },
+        {
+          "added": 109,
+          "removed": 0,
+          "path": "python/test/unit/runtime/test_xpu_callable_grid_cache.py",
+          "kind": "测试"
+        }
+      ],
+      "final": [
+        {
+          "added": 9,
+          "removed": 5,
+          "path": "third_party/xpu/python/triton/runtime/jit.py",
+          "kind": "实现"
+        },
+        {
+          "added": 21,
+          "removed": 0,
+          "path": "third_party/xpu/python/test/unit/runtime/test_jit.py",
+          "kind": "测试"
+        }
+      ],
+      "original_patch_sha256": "abdc1534837fce88fa7196d6037795e3dd73a68d8ec8aeaa4d2be903ca8e8721",
+      "patch_sha256": "9b24fa1f9d7ce2bb947898162de1daa641c502930bc26134ff4c677b5d854e28",
+      "source_section_sha256": "28c6835fd6872667135356f9aa98711ac14f7831e013ca44736c2dac295bda22",
+      "conclusion": "缩小回归测试"
+    },
+    "M09": {
+      "initial": [
+        {
+          "added": 21,
+          "removed": 1,
+          "path": "third_party/xpu/backend/compiler.py",
+          "kind": "实现"
+        },
+        {
+          "added": 18,
+          "removed": 0,
+          "path": "third_party/xpu/triton_xpu.cc",
+          "kind": "实现"
+        }
+      ],
+      "final": [
+        {
+          "added": 9,
+          "removed": 0,
+          "path": "third_party/xpu/backend/compiler.py",
+          "kind": "实现"
+        },
+        {
+          "added": 18,
+          "removed": 0,
+          "path": "third_party/xpu/triton_xpu.cc",
+          "kind": "实现"
+        }
+      ],
+      "original_patch_sha256": "4994c55bf7cce7780e94ab9a47c2542ccac94b7b2984519f2cb35aeab5b1108f",
+      "patch_sha256": "098f41aab7c1480455f252d81417564ec59b1582ddb8e0d1e7472f0f126521c8",
+      "source_section_sha256": "b1bf8efcd3f3335bd54cfbc40e6f33492e5c329f433b133b65edcb167feee0ba",
+      "conclusion": "删除手动缓存版本"
+    },
+    "U05": {
+      "initial": [
+        {
+          "added": 9,
+          "removed": 0,
+          "path": "third_party/xpu/device/trigonometric.xpu",
+          "kind": "实现"
+        },
+        {
+          "added": 52,
+          "removed": 0,
+          "path": "third_party/xpu/python/test/unit/language/test_kl3_tanh_saturation.py",
+          "kind": "测试"
+        }
+      ],
+      "final": [
+        {
+          "added": 3,
+          "removed": 0,
+          "path": "third_party/xpu/device/trigonometric.xpu",
+          "kind": "实现"
+        },
+        {
+          "added": 21,
+          "removed": 0,
+          "path": "third_party/xpu/python/test/unit/language/test_kl3_tanh_saturation.py",
+          "kind": "测试"
+        }
+      ],
+      "original_patch_sha256": "fcac687932701de6fba311e8d37fb4a11704686ef9706ea150188590244582b1",
+      "patch_sha256": "4a183e5bcd19720050deffe49a0d042a929c2b0a62b272ccf1f0ba96e3bd9882",
+      "source_section_sha256": "9e17b9ad35e817a74b7133c21f549a6faed86f8a5a4864d30bf96d47580fbc0a",
+      "conclusion": "只修原条目的饱和区"
+    },
+    "U12": {
+      "initial": [
+        {
+          "added": 9,
+          "removed": 0,
+          "path": "third_party/xpu/backend/compiler.py",
+          "kind": "实现"
+        }
+      ],
+      "final": [
+        {
+          "added": 9,
+          "removed": 0,
+          "path": "third_party/xpu/backend/compiler.py",
+          "kind": "实现"
+        }
+      ],
+      "original_patch_sha256": "f5ca0979e2bcdc1bde7a280f57c03e23e9d0af5b48e0f0fb08bde75f875f47cc",
+      "patch_sha256": "bf07c68afac662d69004611ecc956c0c60e133e6dbc3234b43902e4e1fd1db63",
+      "source_section_sha256": "566b9e7981871256fbd2b8f22e186a3e72a729db853fe4d73462ea706b19dbf6",
+      "conclusion": "限定硬件探测条件"
+    },
+    "U13": {
+      "initial": [
+        {
+          "added": 16,
+          "removed": 0,
+          "path": "third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp",
+          "kind": "实现"
+        },
+        {
+          "added": 28,
+          "removed": 0,
+          "path": "third_party/xpu/python/test/unit/language/test_tle_in_kernel_descriptor.py",
+          "kind": "测试"
+        }
+      ],
+      "final": [
+        {
+          "added": 16,
+          "removed": 0,
+          "path": "third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp",
+          "kind": "实现"
+        },
+        {
+          "added": 28,
+          "removed": 0,
+          "path": "third_party/xpu/python/test/unit/language/test_tle_in_kernel_descriptor.py",
+          "kind": "测试"
+        }
+      ],
+      "original_patch_sha256": "fd073de9591de32931543f2f420797cf8c82e066a039e2b269c64ac352324775",
+      "patch_sha256": "fd073de9591de32931543f2f420797cf8c82e066a039e2b269c64ac352324775",
+      "source_section_sha256": "6ede49b67beace768ae75fd88f64954c9c80d9980bbd5774f3a08b19cf868c92",
+      "conclusion": "保留一条描述符转换规则"
+    },
+    "U14": {
+      "initial": [
+        {
+          "added": 17,
+          "removed": 0,
+          "path": "third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_norm/README.md",
+          "kind": "文档"
+        }
+      ],
+      "final": [
+        {
+          "added": 3,
+          "removed": 0,
+          "path": "third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_norm/README.md",
+          "kind": "文档"
+        }
+      ],
+      "original_patch_sha256": "0b1729b28fc1821101404b8e2491e7ed08cf8ed48d5914a4cc6a72ad5ca88077",
+      "patch_sha256": "4c17c51abf9c482e91a6be6064e007161a8604ee7be1e7eaef4c0fed8aa89e5f",
+      "source_section_sha256": "fdb7e5617a054cfeb0ffac8fd65fbbdb1502576a48e4ffa04a1e2eaa91b3f7c0",
+      "conclusion": "文档缩为 3 行"
+    },
+    "U20": {
+      "initial": [
+        {
+          "added": 6,
+          "removed": 6,
+          "path": "python/tutorials/05-layer-norm.py",
+          "kind": "实现"
+        }
+      ],
+      "final": [
+        {
+          "added": 6,
+          "removed": 6,
+          "path": "python/tutorials/05-layer-norm.py",
+          "kind": "实现"
+        }
+      ],
+      "original_patch_sha256": "4ed4830f73f603f7a487d47c74611dfc5de29d035c42fbab05459bad5ee20d40",
+      "patch_sha256": "4ed4830f73f603f7a487d47c74611dfc5de29d035c42fbab05459bad5ee20d40",
+      "source_section_sha256": "f7343a4e3faca493577809904b4c0bcd9e298a491ffa46543da6a50401fa25fc",
+      "conclusion": "保留方差和输出两处相对坐标"
+    },
+    "U24": {
+      "initial": [
+        {
+          "added": 16,
+          "removed": 0,
+          "path": "third_party/xpu/docs/xpu3/silu-exp.md",
+          "kind": "文档"
+        }
+      ],
+      "final": [
+        {
+          "added": 5,
+          "removed": 0,
+          "path": "third_party/xpu/docs/xpu3/silu-exp.md",
+          "kind": "文档"
+        }
+      ],
+      "original_patch_sha256": "8dfc5e0f95a40bc83513ad686eeb289b178215a8dcfa5e6afd9a3d818e491aff",
+      "patch_sha256": "fbc601ffbc134abef55a486474ebe13446876b0667e562fad38957a56d048744",
+      "source_section_sha256": "7c8bef6f9cd180b58f2da183b2c409eba1f56df2d915727ac42d9329859f6c56",
+      "conclusion": "文档缩为 5 行"
+    },
+    "U26b": {
+      "initial": [
+        {
+          "added": 5,
+          "removed": 0,
+          "path": "third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_reduce/README.md",
+          "kind": "文档"
+        }
+      ],
+      "final": [
+        {
+          "added": 1,
+          "removed": 1,
+          "path": "third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_reduce/references/reduce_envelope.md",
+          "kind": "文档"
+        }
+      ],
+      "original_patch_sha256": "6778dbdb91c09bbc69a8629df76aba8e5b16de981ac8e93e2ef2a6dc06215bb0",
+      "patch_sha256": "3b7b08ede3b215c856dcb81bdfa760a30d2a8f1604c13fc2ab35a9444f89b382",
+      "source_section_sha256": "89ea56b47673796c3d9bcd9d8918d8a709303493e971cf0f388c989da658be14",
+      "conclusion": "已有表格勘误 1 行"
+    },
+    "U26c": {
+      "initial": [
+        {
+          "added": 20,
+          "removed": 0,
+          "path": "third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_reduce/references/reduce_envelope.md",
+          "kind": "文档"
+        }
+      ],
+      "final": [
+        {
+          "added": 1,
+          "removed": 1,
+          "path": "third_party/xpu/docs/xpu3/how_to_write_kernel_skills/how_to_write_reduce/references/reduce_envelope.md",
+          "kind": "文档"
+        }
+      ],
+      "original_patch_sha256": "92e7e516158feb3684161e0a4988d6133a23667e2c61041c8033a5adb4fba537",
+      "patch_sha256": "63ae51338eed5df1dd81f20904cdef03b273eee3aac004e1a257067d7273cfc7",
+      "source_section_sha256": "8a6076745c3596bdfce6a3352cc0599725feaa38b0fb7536b4c893c894b3da92",
+      "conclusion": "已有清零说明限定 1 行"
+    },
+    "U26e": {
+      "initial": [
+        {
+          "added": 1,
+          "removed": 1,
+          "path": "third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp",
+          "kind": "实现"
+        }
+      ],
+      "final": [
+        {
+          "added": 1,
+          "removed": 1,
+          "path": "third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp",
+          "kind": "实现"
+        }
+      ],
+      "original_patch_sha256": "61246cca66b4d940f3bcc6511d5fe4e9860ff83edbadae8565b6367a6612d2ff",
+      "patch_sha256": "61246cca66b4d940f3bcc6511d5fe4e9860ff83edbadae8565b6367a6612d2ff",
+      "source_section_sha256": "74b722ae2d4f120ff8d8854b0159782cfcf639852953130b71f415bfb7a42fee",
+      "conclusion": "保留单行局部修复"
+    },
+    "U27a": {
+      "initial": [
+        {
+          "added": 2,
+          "removed": 2,
+          "path": "third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp",
+          "kind": "实现"
+        }
+      ],
+      "final": [
+        {
+          "added": 1,
+          "removed": 2,
+          "path": "third_party/xpu/lib/Conversion/TritonXPUToLLVM/LoadStoreOpToLLVM.cpp",
+          "kind": "实现"
+        }
+      ],
+      "original_patch_sha256": "e83544b32cfa60a23b1c2bd3f47ad73c77ed7d71bdc1bc2954f32952c4a528b7",
+      "patch_sha256": "34d7fbe2bfcfa619172ff59dfd45a03400d7f3e8dded04c9ef703ed9980641ef",
+      "source_section_sha256": "296aa9ad6f5eff5bc0a2997c33fee71fb345953e0dbaadbde2d82aa72f5a647b",
+      "conclusion": "删除向量分支修改"
+    },
+    "N04": {
+      "initial": [
+        {
+          "added": 6,
+          "removed": 3,
+          "path": "python/setup_tools/utils/xpu.py",
+          "kind": "实现"
+        }
+      ],
+      "final": [
+        {
+          "added": 6,
+          "removed": 3,
+          "path": "python/setup_tools/utils/xpu.py",
+          "kind": "实现"
+        }
+      ],
+      "original_patch_sha256": "d296a71165867ac941fbc225b1a323b0a86d29effa880afbedb4eefbae904a87",
+      "patch_sha256": "d296a71165867ac941fbc225b1a323b0a86d29effa880afbedb4eefbae904a87",
+      "source_section_sha256": "2446e13cff4c900e80c68e1e421ed3cde2edfa674d41e32652906528f007da80",
+      "conclusion": "保留打包两处登记"
+    }
+  },
+  "combined_application_orders": [
+    [
+      "D03",
+      "M09",
+      "U05",
+      "U12",
+      "U13",
+      "U14",
+      "U20",
+      "U24",
+      "U26b",
+      "U26c",
+      "U26e",
+      "U27a",
+      "N04"
+    ],
+    [
+      "U26b",
+      "U26c"
+    ],
+    [
+      "U26c",
+      "U26b"
+    ]
+  ],
+  "index_sections": 245,
+  "issue_section_sha256": {
+    "U27a": "296aa9ad6f5eff5bc0a2997c33fee71fb345953e0dbaadbde2d82aa72f5a647b",
+    "U05": "9e17b9ad35e817a74b7133c21f549a6faed86f8a5a4864d30bf96d47580fbc0a",
+    "U12": "566b9e7981871256fbd2b8f22e186a3e72a729db853fe4d73462ea706b19dbf6",
+    "U20": "f7343a4e3faca493577809904b4c0bcd9e298a491ffa46543da6a50401fa25fc",
+    "N04": "2446e13cff4c900e80c68e1e421ed3cde2edfa674d41e32652906528f007da80",
+    "U24": "7c8bef6f9cd180b58f2da183b2c409eba1f56df2d915727ac42d9329859f6c56",
+    "U16": "ee6074b65540ea794e4e77f8cde7bcd5b4c0fd1248817aa3548bd37d7b6af140",
+    "U19": "ef5d8f7ff57abdd319da0c2e30f4d81b8cb642b605647e9c65eb909a1179aa94",
+    "D03": "28c6835fd6872667135356f9aa98711ac14f7831e013ca44736c2dac295bda22",
+    "U26e": "74b722ae2d4f120ff8d8854b0159782cfcf639852953130b71f415bfb7a42fee",
+    "U26c": "8a6076745c3596bdfce6a3352cc0599725feaa38b0fb7536b4c893c894b3da92",
+    "U13": "6ede49b67beace768ae75fd88f64954c9c80d9980bbd5774f3a08b19cf868c92",
+    "U14": "fdb7e5617a054cfeb0ffac8fd65fbbdb1502576a48e4ffa04a1e2eaa91b3f7c0",
+    "U26b": "89ea56b47673796c3d9bcd9d8918d8a709303493e971cf0f388c989da658be14",
+    "M09": "b1bf8efcd3f3335bd54cfbc40e6f33492e5c329f433b133b65edcb167feee0ba"
+  }
+}

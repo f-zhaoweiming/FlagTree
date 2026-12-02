@@ -1,0 +1,80 @@
+{
+  "id": "U27a",
+  "phase": "before",
+  "exit": 0,
+  "elapsed_s": 4.674,
+  "script_sha256": "92182ef8dab683f6ae8115794caf2422e2e8b5703c4dd6f00b8ac7e4b878aee1",
+  "module_sha256": {
+    "native": "f5cf036f296fc7080bba6da3e411595d91749ab6cb65d2bfee8ee9b99ebf21b2",
+    "compiler": "d8cf6678698d96b890750af082db3d8bdb67b825c381d20efb0577d7658eaa09",
+    "jit": "8507af31c1ad0ece4319dc662b56be570546b3502a59dcf799dade95807d0109",
+    "libdevice": "60388682dfda1fc2d917e3126347d98c197ae4188b35b2e7a9490a1a568c6972"
+  },
+  "physical_card": 7,
+  "probe": [
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 8,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 1,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 8,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 2,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 8,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 3,
+      "error": "PassManager::run failed: loc(\"<run>/drafts/U27a/repro.py\":17:0): invalid element type in packLLElements. Expected '!llvm.ptr<2>' but got '!llvm.ptr'\nloc(\"<run>/drafts/U27a/repro.py\":17:0): Failures have been detected while processing an MLIR pass pipeline\n  note: Pipeline failed while executing `ConvertTritonXPUToLLVM` on 'builtin.module' operation: reproducer generated at `<run>/drafts/runs/U27a/before/pipeline.make_llir.repro.mlir`"
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 16,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 1,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 16,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 2,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    },
+    {
+      "m": 64,
+      "n": 256,
+      "cols": 16,
+      "dtype": "torch.float32",
+      "mode": 0,
+      "stages": 3,
+      "bad": 0,
+      "first": 765.0,
+      "expected": 765.0
+    }
+  ]
+}

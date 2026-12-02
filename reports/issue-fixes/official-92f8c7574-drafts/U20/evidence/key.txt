@@ -1,0 +1,6 @@
+original.ttir:40  %mean = "tt.reduce"(%_mean) <{axis = 0 : i32}> ({
+original.ttir:57  %x_22 = arith.subf %x_21, %x_8 : tensor<1024xf32>
+original.ttir:63  %var = "tt.reduce"(%_var) <{axis = 0 : i32}> ({
+centered.ttir:39  %_mean_25 = arith.subf %a_24, %_mean : tensor<1024xf32>
+centered.ttir:44  %relative_mean = "tt.reduce"(%_mean_4) <{axis = 0 : i32}> ({
+centered.ttir:62  %x_25 = arith.subf %x_24, %x_9 : tensor<1024xf32>

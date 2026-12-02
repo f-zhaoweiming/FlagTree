@@ -1,0 +1,47 @@
+寒武纪 MLU590-M9 双机硬件核对　｜　2026-12-02
+
+板卡型号、固件、驱动和显存来自 cnmon。按 PCI 地址关联驱动属性，容量按二进制单位换算。以下为本次只读查询结果。
+
+
+10.1.1.21　tza-0a06-ai01-em9
+卡号 | PCI 地址     | 型号       | 驱动     | 固件   | 物理显存 | Cluster 上限 | 核/Cluster | ISA
+   0 | 0000:4f:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   1 | 0000:53:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   2 | 0000:6f:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   3 | 0000:73:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   4 | 0000:af:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   5 | 0000:b3:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   6 | 0000:cf:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   7 | 0000:d3:00.0 | MLU590-M9  | v6.5.52  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+
+10.1.1.22　tza-0a06-ai02-em9
+卡号 | PCI 地址     | 型号       | 驱动     | 固件   | 物理显存 | Cluster 上限 | 核/Cluster | ISA
+   0 | 0000:4f:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   1 | 0000:53:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   2 | 0000:6f:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   3 | 0000:73:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   4 | 0000:af:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   5 | 0000:b3:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   6 | 0000:cf:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+   7 | 0000:d3:00.0 | MLU590-M9  | v6.2.29  | v1.5.0 | 96 GiB   |           12 |          4 | 592
+
+16 张卡的下列属性值一致
+
+CN_DEVICE_ATTRIBUTE_MAX_CLUSTER_COUNT = 12
+CN_DEVICE_ATTRIBUTE_MAX_CORE_COUNT_PER_CLUSTER = 4
+CN_DEVICE_ATTRIBUTE_N_RAM_SIZE_PER_CORE = 0x80000 B（512 KiB）
+CN_DEVICE_ATTRIBUTE_WEIGHT_RAM_SIZE_PER_CORE = 0x80000 B（512 KiB）
+CN_DEVICE_ATTRIBUTE_MAX_SHARED_RAM_SIZE_PER_CLUSTER = 0x200000 B（2 MiB）
+CN_DEVICE_ATTRIBUTE_MAX_L2_CACHE_SIZE = 0x3000000 B（48 MiB）
+CN_DEVICE_EXTRA_ATTRIBUTE_MLU_ISA_VERSION[EXT] = 592
+
+查询入口
+cnmon、cnmon info -c 0,1,2,3,4,5,6,7 -t -m
+/proc/driver/cambricon/mlus/<PCI 地址>/attr
+
+两台主机均可读取的资料包
+/srv/yangle/hanwuji/document/Cambricon-SDK-doc_2.9.0.zip
+本报告使用以下文档的节次。CRC32 来自资料包目录，并用读取的 PDF 复核。
+CNTOOLKIT-doc/Cambricon-BANG-C-C++-Programming-Guide-CN-v2.7.1.0.pdf　第 4 章、§8.7、表 8.2　CRC32 80485e68
+TRITON-doc/Cambricon-Triton-User-Guide-CN-v2.1.3.0.pdf　§3.3.6.1、§7.2　CRC32 89475e01
+CNTLASS-doc/Cambricon-CNTLASS-User-Guide-CN-v0.18.1.0.pdf　§7.2.1.1–7.2.1.2、表 7.2　CRC32 91f17ec3

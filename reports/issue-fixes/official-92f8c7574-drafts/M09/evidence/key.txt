@@ -1,0 +1,3 @@
+12 ASCII   xpubin → P800 launch → 128/128 correct
+228 ASCII  llvm-objcopy: File name too long
+287 ASCII  make_elf → cache.put(<entry>.asm) → OSError [Errno 36]
